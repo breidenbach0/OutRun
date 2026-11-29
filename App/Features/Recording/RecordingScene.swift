@@ -109,8 +109,7 @@ struct RecordingScene: View {
                 finishedWorkoutCard()
             }
         }
-        .safeAreaInset(edge: .bottom, content: informationCard)
-        .modifier(ConditionalIgnoresBottomSafeAreaModifier(active: !isEmbeddedInTab))
+        .modifier(RecordingBottomCardModifier(isEmbeddedInTab: isEmbeddedInTab, cardContent: informationCard))
         .overlay {
             if permissionNoticeIsPresented {
                 RecordingPermissionNotice(dismiss: dismissPermissionNotice)
@@ -254,13 +253,7 @@ struct RecordingScene: View {
         }
         .padding(.horizontal, .large)
         .padding(.vertical, verticalPadding)
-        .background {
-            if isEmbeddedInTab {
-                MapOverlayBackground(shape: .rect(cornerRadius: .large))
-            } else {
-                MapOverlayBackground()
-            }
-        }
+        .modifier(RecordingCardBackgroundModifier(isEmbeddedInTab: isEmbeddedInTab))
         .padding(.horizontal, isEmbeddedInTab ? Spacing.small.rawValue : 0)
         .padding(.bottom, isEmbeddedInTab ? Spacing.small.rawValue : 0)
     }
@@ -421,14 +414,35 @@ struct RecordingScene: View {
     }
 }
 
-private struct ConditionalIgnoresBottomSafeAreaModifier: ViewModifier {
-    let active: Bool
+private struct RecordingBottomCardModifier<CardContent: View>: ViewModifier {
+    let isEmbeddedInTab: Bool
+    @ViewBuilder let cardContent: () -> CardContent
 
     func body(content: Content) -> some View {
-        if active {
-            content.ignoresBottomSafeAreaOnIOS26OrLater()
+        if isEmbeddedInTab {
+            content
+                .ignoresSafeArea()
+                .overlay(alignment: .bottom) {
+                    cardContent()
+                }
         } else {
             content
+                .safeAreaInset(edge: .bottom, content: cardContent)
+                .ignoresBottomSafeAreaOnIOS26OrLater()
+        }
+    }
+}
+
+private struct RecordingCardBackgroundModifier: ViewModifier {
+    let isEmbeddedInTab: Bool
+
+    func body(content: Content) -> some View {
+        if isEmbeddedInTab {
+            content
+                .compatibleRegularGlassEffect(in: .rect(cornerRadius: .large))
+                .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+        } else {
+            content.background { MapOverlayBackground() }
         }
     }
 }

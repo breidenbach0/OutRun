@@ -68,9 +68,8 @@ struct NearbyRoutesCard: View {
         }
         .padding(.horizontal, .regular)
         .padding(.vertical, 12)
-        .background {
-            MapOverlayBackground(shape: .rect(cornerRadius: .large))
-        }
+        .compatibleRegularGlassEffect(in: .rect(cornerRadius: .large))
+        .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
         .confirmationDialog(
             "delete",
             isPresented: Binding(

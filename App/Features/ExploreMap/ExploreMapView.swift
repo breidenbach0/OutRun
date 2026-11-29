@@ -65,7 +65,7 @@ struct ExploreMapView: UIViewRepresentable {
 
     let heatmapTracks: [[CLLocationCoordinate2D]]
     let heatmapSignature: Int
-    let showHeatmap: Bool
+    let heatmapMode: ExploreHeatmapMode
     let nearbyRoutes: [NearbyRouteItem]
     let selectedRoute: NearbyRouteItem?
     let mapStyle: ExploreMapStyle
@@ -99,16 +99,26 @@ struct ExploreMapView: UIViewRepresentable {
         }
 
         let needsHeatmapUpdate = context.coordinator.lastHeatmapSignature != heatmapSignature
-            || context.coordinator.lastShowHeatmap != showHeatmap
+            || context.coordinator.lastHeatmapMode != heatmapMode
         if needsHeatmapUpdate {
             context.coordinator.lastHeatmapSignature = heatmapSignature
-            context.coordinator.lastShowHeatmap = showHeatmap
+            context.coordinator.lastHeatmapMode = heatmapMode
 
-            if let existingHeatmap = context.coordinator.heatmapOverlay {
-                mapView.removeOverlay(existingHeatmap)
+            if let existingArea = context.coordinator.areaHeatmapOverlay {
+                mapView.removeOverlay(existingArea)
+                context.coordinator.areaHeatmapOverlay = nil
+            }
+            if let existingPersonal = context.coordinator.heatmapOverlay {
+                mapView.removeOverlay(existingPersonal)
                 context.coordinator.heatmapOverlay = nil
             }
-            if showHeatmap, !heatmapTracks.isEmpty {
+
+            if heatmapMode.showsArea {
+                let areaOverlay = AreaHeatmapTileOverlay()
+                context.coordinator.areaHeatmapOverlay = areaOverlay
+                mapView.addOverlay(areaOverlay, level: .aboveRoads)
+            }
+            if heatmapMode.showsPersonal, !heatmapTracks.isEmpty {
                 let overlay = MovementHeatmapOverlay(coordinateTracks: heatmapTracks)
                 context.coordinator.heatmapOverlay = overlay
                 mapView.addOverlay(overlay, level: .aboveRoads)
@@ -213,12 +223,13 @@ struct ExploreMapView: UIViewRepresentable {
 
         var lastMapStyle: ExploreMapStyle?
         var lastHeatmapSignature: Int?
-        var lastShowHeatmap: Bool?
+        var lastHeatmapMode: ExploreHeatmapMode?
         var lastSelectedRouteID: String?
         var lastAnnotatedSelectedID: String?
         var lastNearbyRouteIDs: [String] = []
         var lastCameraCommandID: UUID?
 
+        var areaHeatmapOverlay: AreaHeatmapTileOverlay?
         var heatmapOverlay: MovementHeatmapOverlay?
         fileprivate var selectedCasingPolyline: RouteCasingPolyline?
         fileprivate var selectedRoutePolyline: RouteHighlightPolyline?
@@ -234,6 +245,11 @@ struct ExploreMapView: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            if let tileOverlay = overlay as? AreaHeatmapTileOverlay {
+                let renderer = MKTileOverlayRenderer(tileOverlay: tileOverlay)
+                renderer.alpha = lastHeatmapMode == .combined ? 0.65 : 0.88
+                return renderer
+            }
             if let heatmap = overlay as? MovementHeatmapOverlay {
                 return MovementHeatmapOverlayRenderer(overlay: heatmap)
             }

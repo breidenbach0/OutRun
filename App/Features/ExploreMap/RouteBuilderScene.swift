@@ -88,12 +88,12 @@ struct RouteBuilderScene: View {
             mapStyle: mapStyle,
             onAddWaypoint: addWaypoint
         )
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea()
         .navigationTitle("route_builder_title")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .toolbar(content: toolbarContent)
-        .safeAreaInset(edge: .bottom) {
+        .overlay(alignment: .bottom) {
             bottomControlCard
         }
         .alert("route_builder_save", isPresented: $showSaveAlert) {
@@ -119,13 +119,11 @@ struct RouteBuilderScene: View {
                 Image(systemName: workoutTypeIcon)
             }
 
-            if !heatmapTracks.isEmpty {
-                Button {
-                    showHeatmap.toggle()
-                } label: {
-                    Image(systemName: showHeatmap ? "flame.fill" : "flame")
-                        .foregroundStyle(showHeatmap ? .orange : .primary)
-                }
+            Button {
+                showHeatmap.toggle()
+            } label: {
+                Image(systemName: showHeatmap ? "flame.fill" : "flame")
+                    .foregroundStyle(showHeatmap ? .orange : .primary)
             }
 
             Button {
@@ -185,9 +183,8 @@ struct RouteBuilderScene: View {
         }
         .padding(.horizontal, .regular)
         .padding(.vertical, 14)
-        .background {
-            MapOverlayBackground(shape: .rect(cornerRadius: .large))
-        }
+        .compatibleRegularGlassEffect(in: .rect(cornerRadius: .large))
+        .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
         .padding(.horizontal, .small)
         .padding(.bottom, .small)
     }

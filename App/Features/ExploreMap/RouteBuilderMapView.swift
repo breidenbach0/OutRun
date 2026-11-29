@@ -64,14 +64,24 @@ struct RouteBuilderMapView: UIViewRepresentable {
 
         if context.coordinator.lastShowHeatmap != showHeatmap {
             context.coordinator.lastShowHeatmap = showHeatmap
+            if let existingArea = context.coordinator.areaHeatmapOverlay {
+                mapView.removeOverlay(existingArea)
+                context.coordinator.areaHeatmapOverlay = nil
+            }
             if let existingHeatmap = context.coordinator.heatmapOverlay {
                 mapView.removeOverlay(existingHeatmap)
                 context.coordinator.heatmapOverlay = nil
             }
-            if showHeatmap, !heatmapTracks.isEmpty {
-                let overlay = MovementHeatmapOverlay(coordinateTracks: heatmapTracks)
-                context.coordinator.heatmapOverlay = overlay
-                mapView.addOverlay(overlay, level: .aboveRoads)
+            if showHeatmap {
+                let areaOverlay = AreaHeatmapTileOverlay()
+                context.coordinator.areaHeatmapOverlay = areaOverlay
+                mapView.addOverlay(areaOverlay, level: .aboveRoads)
+
+                if !heatmapTracks.isEmpty {
+                    let overlay = MovementHeatmapOverlay(coordinateTracks: heatmapTracks)
+                    context.coordinator.heatmapOverlay = overlay
+                    mapView.addOverlay(overlay, level: .aboveRoads)
+                }
             }
         }
 
@@ -120,6 +130,7 @@ struct RouteBuilderMapView: UIViewRepresentable {
         var lastPolylineSignature: String?
         var lastWaypointsSignature: String?
 
+        var areaHeatmapOverlay: AreaHeatmapTileOverlay?
         var heatmapOverlay: MovementHeatmapOverlay?
         fileprivate var casingOverlay: BuilderRouteCasingPolyline?
         fileprivate var routeOverlay: BuilderRoutePolyline?
@@ -137,6 +148,11 @@ struct RouteBuilderMapView: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            if let tileOverlay = overlay as? AreaHeatmapTileOverlay {
+                let renderer = MKTileOverlayRenderer(tileOverlay: tileOverlay)
+                renderer.alpha = 0.85
+                return renderer
+            }
             if let heatmap = overlay as? MovementHeatmapOverlay {
                 return MovementHeatmapOverlayRenderer(overlay: heatmap)
             }

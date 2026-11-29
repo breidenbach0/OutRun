@@ -29,7 +29,7 @@ struct ExploreMapScene: View {
     @Environment(RouterNode.self) private var node
     @Query private var finishedWorkouts: [Workout]
 
-    @State private var showHeatmap: Bool = true
+    @State private var heatmapMode: ExploreHeatmapMode = .area
     @State private var mapStyle: ExploreMapStyle = .standard
     @State private var filter: NearbyRouteFilter = .all
     @State private var isNearbyCardExpanded: Bool = false
@@ -98,7 +98,7 @@ struct ExploreMapScene: View {
         ExploreMapView(
             heatmapTracks: heatmapTracks,
             heatmapSignature: heatmapSignature,
-            showHeatmap: showHeatmap,
+            heatmapMode: heatmapMode,
             nearbyRoutes: filteredNearbyRoutes,
             selectedRoute: selectedRoute,
             mapStyle: mapStyle,
@@ -115,16 +115,16 @@ struct ExploreMapScene: View {
                 }
             }
         )
-        .ignoresSafeArea(edges: .top)
+        .ignoresSafeArea()
         .overlay(alignment: .topLeading) {
-            if showHeatmap {
+            if heatmapMode.isEnabled {
                 heatmapStatusPill
             }
         }
         .overlay(alignment: .topTrailing) {
             topRightControls
         }
-        .safeAreaInset(edge: .bottom) {
+        .overlay(alignment: .bottom) {
             NearbyRoutesCard(
                 routes: filteredNearbyRoutes,
                 filter: $filter,
@@ -171,20 +171,38 @@ struct ExploreMapScene: View {
 
     @ViewBuilder
     private var heatmapStatusPill: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "flame.fill")
-                .foregroundStyle(.orange)
-            if heatmapTracks.isEmpty {
-                Text("map_heatmap_empty_notice")
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("map_heatmap_tracks_count_\(heatmapTracks.count)")
+        Menu {
+            Picker("map_heatmap", selection: $heatmapMode) {
+                ForEach(ExploreHeatmapMode.allCases) { mode in
+                    Label(mode.titleKey, systemImage: mode.systemImage).tag(mode)
+                }
             }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: heatmapMode.systemImage)
+                    .foregroundStyle(.orange)
+                switch heatmapMode {
+                case .area:
+                    Text("map_heatmap_area_badge")
+                case .personal:
+                    if heatmapTracks.isEmpty {
+                        Text("map_heatmap_empty_notice")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("map_heatmap_tracks_count_\(heatmapTracks.count)")
+                    }
+                case .combined:
+                    Text("map_heatmap_combined_count_\(heatmapTracks.count)")
+                case .off:
+                    EmptyView()
+                }
+            }
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .compatibleRegularGlassEffect(in: .capsule)
         }
-        .font(.caption.weight(.semibold))
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
-        .compatibleRegularGlassEffect(in: .capsule)
+        .buttonStyle(.plain)
         .padding(.leading, .regular)
         .padding(.top, .small)
     }
@@ -203,14 +221,16 @@ struct ExploreMapScene: View {
             .tint(.accentColor)
 
             VStack(spacing: 0) {
-                Button {
-                    withAnimation(.snappy) {
-                        showHeatmap.toggle()
+                Menu {
+                    Picker("map_heatmap", selection: $heatmapMode) {
+                        ForEach(ExploreHeatmapMode.allCases) { mode in
+                            Label(mode.titleKey, systemImage: mode.systemImage).tag(mode)
+                        }
                     }
                 } label: {
-                    Image(systemName: showHeatmap ? "flame.fill" : "flame")
+                    Image(systemName: heatmapMode.isEnabled ? "flame.fill" : "flame")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(showHeatmap ? .orange : .primary)
+                        .foregroundStyle(heatmapMode.isEnabled ? .orange : .primary)
                         .frame(width: 42, height: 42)
                 }
                 .accessibilityLabel("map_heatmap")
