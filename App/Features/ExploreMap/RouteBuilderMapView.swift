@@ -27,6 +27,8 @@ struct RouteBuilderMapView: UIViewRepresentable {
     let polylineCoordinates: [CLLocationCoordinate2D]
     let heatmapTracks: [[CLLocationCoordinate2D]]
     let showHeatmap: Bool
+    let palette: HeatmapPalette
+    let trailsLayer: WaymarkedTrailsLayer
     let mapStyle: ExploreMapStyle
     let onAddWaypoint: (CLLocationCoordinate2D) -> Void
 
@@ -55,60 +57,41 @@ struct RouteBuilderMapView: UIViewRepresentable {
     }
 
     func updateUIView(_ mapView: MKMapView, context: Context) {
-        context.coordinator.onAddWaypoint = onAddWaypoint
+        let coordinator = context.coordinator
+        coordinator.onAddWaypoint = onAddWaypoint
+        coordinator.activePalette = palette
 
-        if context.coordinator.lastMapStyle != mapStyle {
-            context.coordinator.lastMapStyle = mapStyle
+        let styleChanged = coordinator.lastMapStyle != mapStyle
+        let heatmapChanged = coordinator.lastShowHeatmap != showHeatmap
+        let trailsChanged = coordinator.lastTrailsLayer != trailsLayer
+
+        if styleChanged {
+            coordinator.lastMapStyle = mapStyle
             mapView.preferredConfiguration = mapStyle.mapConfiguration
         }
 
-        if context.coordinator.lastShowHeatmap != showHeatmap {
-            context.coordinator.lastShowHeatmap = showHeatmap
-            if let existingArea = context.coordinator.areaHeatmapOverlay {
-                mapView.removeOverlay(existingArea)
-                context.coordinator.areaHeatmapOverlay = nil
-            }
-            if let existingHeatmap = context.coordinator.heatmapOverlay {
-                mapView.removeOverlay(existingHeatmap)
-                context.coordinator.heatmapOverlay = nil
-            }
-            if showHeatmap {
-                let areaOverlay = AreaHeatmapTileOverlay()
-                context.coordinator.areaHeatmapOverlay = areaOverlay
-                mapView.addOverlay(areaOverlay, level: .aboveRoads)
-
-                if !heatmapTracks.isEmpty {
-                    let overlay = MovementHeatmapOverlay(coordinateTracks: heatmapTracks)
-                    context.coordinator.heatmapOverlay = overlay
-                    mapView.addOverlay(overlay, level: .aboveRoads)
-                }
-            }
+        if styleChanged || heatmapChanged || trailsChanged {
+            coordinator.lastShowHeatmap = showHeatmap
+            coordinator.lastTrailsLayer = trailsLayer
+            coordinator.rebuildOverlays(
+                on: mapView,
+                mapStyle: mapStyle,
+                showHeatmap: showHeatmap,
+                trailsLayer: trailsLayer,
+                heatmapTracks: heatmapTracks,
+                polylineCoordinates: polylineCoordinates
+            )
+            coordinator.lastPolylineSignature = polylineSignature
         }
 
-        let polylineSig = "\(polylineCoordinates.count)-\(polylineCoordinates.first?.latitude ?? 0)-\(polylineCoordinates.last?.longitude ?? 0)"
-        if context.coordinator.lastPolylineSignature != polylineSig {
-            context.coordinator.lastPolylineSignature = polylineSig
-            if let oldCasing = context.coordinator.casingOverlay {
-                mapView.removeOverlay(oldCasing)
-                context.coordinator.casingOverlay = nil
-            }
-            if let oldPolyline = context.coordinator.routeOverlay {
-                mapView.removeOverlay(oldPolyline)
-                context.coordinator.routeOverlay = nil
-            }
-            if polylineCoordinates.count > 1 {
-                let casing = unsafe BuilderRouteCasingPolyline(coordinates: polylineCoordinates, count: polylineCoordinates.count)
-                let route = unsafe BuilderRoutePolyline(coordinates: polylineCoordinates, count: polylineCoordinates.count)
-                context.coordinator.casingOverlay = casing
-                context.coordinator.routeOverlay = route
-                mapView.addOverlay(casing, level: .aboveLabels)
-                mapView.addOverlay(route, level: .aboveLabels)
-            }
+        if coordinator.lastPolylineSignature != polylineSignature {
+            coordinator.lastPolylineSignature = polylineSignature
+            coordinator.updateRoutePolyline(on: mapView, polylineCoordinates: polylineCoordinates)
         }
 
         let waypointsSig = waypoints.map { "\($0.latitude),\($0.longitude)" }.joined(separator: ";")
-        if context.coordinator.lastWaypointsSignature != waypointsSig {
-            context.coordinator.lastWaypointsSignature = waypointsSig
+        if coordinator.lastWaypointsSignature != waypointsSig {
+            coordinator.lastWaypointsSignature = waypointsSig
             let existing = mapView.annotations.filter { $0 is WaypointAnnotation }
             mapView.removeAnnotations(existing)
 
@@ -119,6 +102,10 @@ struct RouteBuilderMapView: UIViewRepresentable {
         }
     }
 
+    private var polylineSignature: String {
+        "\(polylineCoordinates.count)-\(polylineCoordinates.first?.latitude ?? 0)-\(polylineCoordinates.last?.longitude ?? 0)"
+    }
+
     @MainActor
     final class Coordinator: NSObject, MKMapViewDelegate {
         let initialCenter: CLLocationCoordinate2D?
@@ -127,10 +114,14 @@ struct RouteBuilderMapView: UIViewRepresentable {
         var didSetInitialRegion = false
         var lastMapStyle: ExploreMapStyle?
         var lastShowHeatmap: Bool?
+        var lastTrailsLayer: WaymarkedTrailsLayer?
         var lastPolylineSignature: String?
         var lastWaypointsSignature: String?
+        var activePalette: HeatmapPalette = .fire
 
-        var areaHeatmapOverlay: AreaHeatmapTileOverlay?
+        var baseTileOverlay: CustomURLTileOverlay?
+        var areaHeatmapOverlay: AreaHeatmapOverlay?
+        var trailsTileOverlay: CustomURLTileOverlay?
         var heatmapOverlay: MovementHeatmapOverlay?
         fileprivate var casingOverlay: BuilderRouteCasingPolyline?
         fileprivate var routeOverlay: BuilderRoutePolyline?
@@ -138,6 +129,74 @@ struct RouteBuilderMapView: UIViewRepresentable {
         init(initialCenter: CLLocationCoordinate2D?, onAddWaypoint: @escaping (CLLocationCoordinate2D) -> Void) {
             self.initialCenter = initialCenter
             self.onAddWaypoint = onAddWaypoint
+        }
+
+        func rebuildOverlays(
+            on mapView: MKMapView,
+            mapStyle: ExploreMapStyle,
+            showHeatmap: Bool,
+            trailsLayer: WaymarkedTrailsLayer,
+            heatmapTracks: [[CLLocationCoordinate2D]],
+            polylineCoordinates: [CLLocationCoordinate2D]
+        ) {
+            mapView.removeOverlays(mapView.overlays)
+            baseTileOverlay = nil
+            areaHeatmapOverlay = nil
+            trailsTileOverlay = nil
+            heatmapOverlay = nil
+            casingOverlay = nil
+            routeOverlay = nil
+
+            let overlayLevel: MKOverlayLevel = mapStyle.usesCustomBaseTiles ? .aboveLabels : .aboveRoads
+
+            if let base = mapStyle.makeBaseTileOverlay() {
+                baseTileOverlay = base
+                mapView.addOverlay(base, level: .aboveLabels)
+            }
+
+            if showHeatmap {
+                let area = AreaHeatmapOverlay()
+                areaHeatmapOverlay = area
+                mapView.addOverlay(area, level: overlayLevel)
+            }
+
+            if let template = trailsLayer.urlTemplate {
+                let trails = CustomURLTileOverlay(
+                    urlTemplate: template,
+                    canReplaceMapContent: false,
+                    minimumZ: 8,
+                    maximumZ: 16
+                )
+                trailsTileOverlay = trails
+                mapView.addOverlay(trails, level: overlayLevel)
+            }
+
+            if showHeatmap, !heatmapTracks.isEmpty {
+                let overlay = MovementHeatmapOverlay(coordinateTracks: heatmapTracks)
+                heatmapOverlay = overlay
+                mapView.addOverlay(overlay, level: overlayLevel)
+            }
+
+            updateRoutePolyline(on: mapView, polylineCoordinates: polylineCoordinates)
+        }
+
+        func updateRoutePolyline(on mapView: MKMapView, polylineCoordinates: [CLLocationCoordinate2D]) {
+            if let oldCasing = casingOverlay {
+                mapView.removeOverlay(oldCasing)
+                casingOverlay = nil
+            }
+            if let oldPolyline = routeOverlay {
+                mapView.removeOverlay(oldPolyline)
+                routeOverlay = nil
+            }
+            if polylineCoordinates.count > 1 {
+                let casing = unsafe BuilderRouteCasingPolyline(coordinates: polylineCoordinates, count: polylineCoordinates.count)
+                let route = unsafe BuilderRoutePolyline(coordinates: polylineCoordinates, count: polylineCoordinates.count)
+                casingOverlay = casing
+                routeOverlay = route
+                mapView.addOverlay(casing, level: .aboveLabels)
+                mapView.addOverlay(route, level: .aboveLabels)
+            }
         }
 
         @objc func handleMapTap(_ recognizer: UITapGestureRecognizer) {
@@ -148,13 +207,14 @@ struct RouteBuilderMapView: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-            if let tileOverlay = overlay as? AreaHeatmapTileOverlay {
-                let renderer = MKTileOverlayRenderer(tileOverlay: tileOverlay)
-                renderer.alpha = 0.85
-                return renderer
+            if let area = overlay as? AreaHeatmapOverlay {
+                return AreaHeatmapOverlayRenderer(overlay: area, palette: activePalette, alpha: 0.8)
+            }
+            if let tileOverlay = overlay as? CustomURLTileOverlay {
+                return MKTileOverlayRenderer(tileOverlay: tileOverlay)
             }
             if let heatmap = overlay as? MovementHeatmapOverlay {
-                return MovementHeatmapOverlayRenderer(overlay: heatmap)
+                return MovementHeatmapOverlayRenderer(overlay: heatmap, palette: activePalette, alpha: 0.85)
             }
             if let casing = overlay as? BuilderRouteCasingPolyline {
                 let renderer = MKPolylineRenderer(polyline: casing)

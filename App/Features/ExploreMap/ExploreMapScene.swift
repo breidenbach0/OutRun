@@ -29,22 +29,43 @@ struct ExploreMapScene: View {
     @Environment(RouterNode.self) private var node
     @Query private var finishedWorkouts: [Workout]
 
-    @State private var heatmapMode: ExploreHeatmapMode = .area
+    @State private var heatmapSettings = HeatmapFilterSettings()
     @State private var mapStyle: ExploreMapStyle = .standard
     @State private var filter: NearbyRouteFilter = .all
     @State private var isNearbyCardExpanded: Bool = false
     @State private var selectedRoute: NearbyRouteItem?
     @State private var mapCenterCoordinate: CLLocationCoordinate2D?
     @State private var cameraCommand: ExploreMapCameraCommand?
+    @State private var showHeatmapFilters: Bool = false
 
-    @State private var heatmapTracks: [[CLLocationCoordinate2D]] = []
-    @State private var heatmapSignature: Int = 0
+    @State private var allPersonalTracks: [PersonalTrack] = []
     @State private var recordedRouteItems: [NearbyRouteItem] = []
 
     private var workoutsSignature: String {
         finishedWorkouts
             .map { "\($0.id.uuidString):\($0.lastEditDate.timeIntervalSinceReferenceDate)" }
             .joined(separator: "|")
+    }
+
+    private var filteredPersonalTracks: [[CLLocationCoordinate2D]] {
+        let cutoff = heatmapSettings.personalTimeRange.cutoffDate
+        return allPersonalTracks.compactMap { track in
+            if let requiredType = heatmapSettings.personalWorkoutType, track.workoutType != requiredType {
+                return nil
+            }
+            if let cutoff, track.date < cutoff {
+                return nil
+            }
+            return track.coordinates
+        }
+    }
+
+    private var filteredTracksSignature: Int {
+        var hasher = Hasher()
+        hasher.combine(workoutsSignature)
+        hasher.combine(heatmapSettings.personalWorkoutType?.rawValue)
+        hasher.combine(heatmapSettings.personalTimeRange)
+        return hasher.finalize()
     }
 
     private var filteredNearbyRoutes: [NearbyRouteItem] {
@@ -96,9 +117,9 @@ struct ExploreMapScene: View {
 
     var body: some View {
         ExploreMapView(
-            heatmapTracks: heatmapTracks,
-            heatmapSignature: heatmapSignature,
-            heatmapMode: heatmapMode,
+            heatmapTracks: filteredPersonalTracks,
+            heatmapSignature: filteredTracksSignature,
+            heatmapSettings: heatmapSettings,
             nearbyRoutes: filteredNearbyRoutes,
             selectedRoute: selectedRoute,
             mapStyle: mapStyle,
@@ -117,7 +138,7 @@ struct ExploreMapScene: View {
         )
         .ignoresSafeArea()
         .overlay(alignment: .topLeading) {
-            if heatmapMode.isEnabled {
+            if heatmapSettings.mode.isEnabled || heatmapSettings.trailsOverlay != .none {
                 heatmapStatusPill
             }
         }
@@ -149,6 +170,13 @@ struct ExploreMapScene: View {
             .padding(.bottom, .small)
         }
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $showHeatmapFilters) {
+            HeatmapFilterSheet(
+                settings: $heatmapSettings,
+                mapStyle: $mapStyle,
+                personalTrackCount: filteredPersonalTracks.count
+            )
+        }
         .task(id: workoutsSignature) {
             rebuildWorkoutDerivedData()
         }
@@ -171,30 +199,32 @@ struct ExploreMapScene: View {
 
     @ViewBuilder
     private var heatmapStatusPill: some View {
-        Menu {
-            Picker("map_heatmap", selection: $heatmapMode) {
-                ForEach(ExploreHeatmapMode.allCases) { mode in
-                    Label(mode.titleKey, systemImage: mode.systemImage).tag(mode)
-                }
-            }
+        Button {
+            showHeatmapFilters = true
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: heatmapMode.systemImage)
-                    .foregroundStyle(.orange)
-                switch heatmapMode {
-                case .area:
-                    Text("map_heatmap_area_badge")
-                case .personal:
-                    if heatmapTracks.isEmpty {
-                        Text("map_heatmap_empty_notice")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("map_heatmap_tracks_count_\(heatmapTracks.count)")
+                if heatmapSettings.mode.isEnabled {
+                    Image(systemName: heatmapSettings.mode.systemImage)
+                        .foregroundStyle(.orange)
+                    switch heatmapSettings.mode {
+                    case .area:
+                        Text("map_heatmap_area_badge")
+                    case .personal:
+                        if filteredPersonalTracks.isEmpty {
+                            Text("map_heatmap_empty_notice")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text("map_heatmap_tracks_count_\(filteredPersonalTracks.count)")
+                        }
+                    case .combined:
+                        Text("map_heatmap_combined_count_\(filteredPersonalTracks.count)")
+                    case .off:
+                        EmptyView()
                     }
-                case .combined:
-                    Text("map_heatmap_combined_count_\(heatmapTracks.count)")
-                case .off:
-                    EmptyView()
+                } else if heatmapSettings.trailsOverlay != .none {
+                    Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
+                        .foregroundStyle(.green)
+                    Text(heatmapSettings.trailsOverlay.titleKey)
                 }
             }
             .font(.caption.weight(.semibold))
@@ -221,16 +251,12 @@ struct ExploreMapScene: View {
             .tint(.accentColor)
 
             VStack(spacing: 0) {
-                Menu {
-                    Picker("map_heatmap", selection: $heatmapMode) {
-                        ForEach(ExploreHeatmapMode.allCases) { mode in
-                            Label(mode.titleKey, systemImage: mode.systemImage).tag(mode)
-                        }
-                    }
+                Button {
+                    showHeatmapFilters = true
                 } label: {
-                    Image(systemName: heatmapMode.isEnabled ? "flame.fill" : "flame")
+                    Image(systemName: heatmapSettings.mode.isEnabled ? "flame.fill" : "flame")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(heatmapMode.isEnabled ? .orange : .primary)
+                        .foregroundStyle(heatmapSettings.mode.isEnabled ? .orange : .primary)
                         .frame(width: 42, height: 42)
                 }
                 .accessibilityLabel("map_heatmap")
@@ -270,20 +296,26 @@ struct ExploreMapScene: View {
     }
 
     private func openRouteBuilder() {
-        let tracks = heatmapTracks.map { $0.map(PlannedRoute.Coordinate.init) }
+        let tracks = filteredPersonalTracks.map { $0.map(PlannedRoute.Coordinate.init) }
         let center = (mapCenterCoordinate ?? recordedRouteItems.first?.startCoordinate).map(PlannedRoute.Coordinate.init)
-        node.route(RouteBuilderRoute(initialCenter: center, heatmapTracks: tracks))
+        node.route(RouteBuilderRoute(
+            initialCenter: center,
+            heatmapTracks: tracks,
+            initialMapStyle: mapStyle,
+            initialPalette: heatmapSettings.palette,
+            initialTrailsLayer: heatmapSettings.trailsOverlay
+        ))
     }
 
     private func rebuildWorkoutDerivedData() {
-        var tracks: [[CLLocationCoordinate2D]] = []
+        var tracks: [PersonalTrack] = []
         var items: [NearbyRouteItem] = []
 
         for workout in finishedWorkouts {
             let sorted = workout.route.sorted { $0.timestamp < $1.timestamp }
             guard sorted.count > 1 else { continue }
             let coords = sorted.map(\.coordinate)
-            tracks.append(coords)
+            tracks.append(PersonalTrack(workoutType: workout.type, date: workout.startDate, coordinates: coords))
 
             let title = workout.name?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
                 ? workout.name!
@@ -300,8 +332,13 @@ struct ExploreMapScene: View {
             ))
         }
 
-        heatmapTracks = tracks
-        heatmapSignature &+= 1
+        allPersonalTracks = tracks
         recordedRouteItems = items
+    }
+
+    private struct PersonalTrack {
+        let workoutType: WorkoutType
+        let date: Date
+        let coordinates: [CLLocationCoordinate2D]
     }
 }

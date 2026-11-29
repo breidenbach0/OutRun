@@ -91,57 +91,32 @@ final class MovementHeatmapOverlay: NSObject, MKOverlay, @unchecked Sendable {
     }
 }
 
-final class MovementHeatmapOverlayRenderer: MKOverlayRenderer {
+final class MovementHeatmapOverlayRenderer: MKOverlayRenderer, @unchecked Sendable {
 
     private static let tilePixelSize = 256
 
-    /// Precomputed 256-entry premultiplied RGBA8888 lookup table for Strava-style thermal heat rendering.
-    private static let heatLUT: [UInt32] = {
-        var lut = [UInt32](repeating: 0, count: 256)
-        for index in 1..<256 {
-            let t = Double(index) / 255.0
-            let r: Double
-            let g: Double
-            let b: Double
-            let a: Double
+    private let configLock = NSLock()
+    private var _palette: HeatmapPalette
 
-            switch t {
-            case ..<0.25:
-                let u = t / 0.25
-                r = 0.90 + 0.10 * u
-                g = 0.14 + 0.18 * u
-                b = 0.02
-                a = 0.28 + 0.42 * u
-            case 0.25..<0.6:
-                let u = (t - 0.25) / 0.35
-                r = 1.0
-                g = 0.32 + 0.46 * u
-                b = 0.02 + 0.08 * u
-                a = 0.70 + 0.22 * u
-            case 0.6..<0.88:
-                let u = (t - 0.6) / 0.28
-                r = 1.0
-                g = 0.78 + 0.18 * u
-                b = 0.10 + 0.45 * u
-                a = 0.92 + 0.06 * u
-            default:
-                let u = (t - 0.88) / 0.12
-                r = 1.0
-                g = 0.96 + 0.04 * u
-                b = 0.55 + 0.42 * u
-                a = 0.98
-            }
+    init(overlay: MovementHeatmapOverlay, palette: HeatmapPalette = .fire, alpha: CGFloat = 0.85) {
+        self._palette = palette
+        super.init(overlay: overlay)
+        self.alpha = alpha
+    }
 
-            let red = UInt32((r * a * 255.0).rounded().clamped(to: 0...255))
-            let green = UInt32((g * a * 255.0).rounded().clamped(to: 0...255))
-            let blue = UInt32((b * a * 255.0).rounded().clamped(to: 0...255))
-            let alpha = UInt32((a * 255.0).rounded().clamped(to: 0...255))
-
-            // Little-endian RGBA8888 (byteOrder32Big | premultipliedLast expects R at lowest byte)
-            lut[index] = red | (green << 8) | (blue << 16) | (alpha << 24)
+    func update(palette: HeatmapPalette, alpha: CGFloat) {
+        let needsRedraw = configLock.withLock { () -> Bool in
+            let changed = _palette != palette
+            _palette = palette
+            return changed
         }
-        return lut
-    }()
+        if abs(self.alpha - alpha) > 0.001 {
+            self.alpha = alpha
+        }
+        if needsRedraw {
+            setNeedsDisplay()
+        }
+    }
 
     override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
         guard let heatmapOverlay = overlay as? MovementHeatmapOverlay,
@@ -150,6 +125,8 @@ final class MovementHeatmapOverlayRenderer: MKOverlayRenderer {
               mapRect.size.height > 0,
               zoomScale > 0
         else { return }
+
+        let activePalette = configLock.withLock { _palette }
 
         let haloWidthInMapPoints = 16.0 / Double(zoomScale)
         let coreWidthInMapPoints = 4.5 / Double(zoomScale)
@@ -214,7 +191,7 @@ final class MovementHeatmapOverlayRenderer: MKOverlayRenderer {
         guard didDrawGray else { return }
 
         var rgbaBuffer = [UInt32](repeating: 0, count: pixelCount)
-        let lut = Self.heatLUT
+        let lut = HeatmapPalette.lut(for: activePalette)
         var hasHeat = false
         for idx in 0..<pixelCount {
             let intensity = Int(grayBuffer[idx])
@@ -242,11 +219,5 @@ final class MovementHeatmapOverlayRenderer: MKOverlayRenderer {
 
         let destRect = rect(for: mapRect)
         context.draw(colorImage, in: destRect)
-    }
-}
-
-private extension Double {
-    func clamped(to range: ClosedRange<Double>) -> Double {
-        min(max(self, range.lowerBound), range.upperBound)
     }
 }

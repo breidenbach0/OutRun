@@ -21,14 +21,20 @@ import MapKit
 import OutRunCore
 import SwiftUI
 
-enum ExploreMapStyle: String, CaseIterable, Identifiable, Hashable {
-    case standard, hybrid, imagery
+enum ExploreMapStyle: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case standard
+    case topo
+    case outdoor
+    case hybrid
+    case imagery
 
     var id: String { rawValue }
 
     var titleKey: LocalizedStringKey {
         switch self {
         case .standard: "workout_map_style_standard"
+        case .topo: "workout_map_style_topo"
+        case .outdoor: "workout_map_style_outdoor"
         case .hybrid: "workout_map_style_hybrid"
         case .imagery: "workout_map_style_imagery"
         }
@@ -37,16 +43,48 @@ enum ExploreMapStyle: String, CaseIterable, Identifiable, Hashable {
     var systemImage: String {
         switch self {
         case .standard: "map"
+        case .topo: "mountain.2.fill"
+        case .outdoor: "figure.run"
         case .hybrid: "map.fill"
         case .imagery: "globe.europe.africa.fill"
         }
     }
 
+    var usesCustomBaseTiles: Bool {
+        self == .topo || self == .outdoor
+    }
+
     var mapConfiguration: MKMapConfiguration {
         switch self {
-        case .standard: MKStandardMapConfiguration(elevationStyle: .realistic)
-        case .hybrid: MKHybridMapConfiguration(elevationStyle: .realistic)
-        case .imagery: MKImageryMapConfiguration(elevationStyle: .realistic)
+        case .standard, .topo, .outdoor:
+            MKStandardMapConfiguration(elevationStyle: .realistic)
+        case .hybrid:
+            MKHybridMapConfiguration(elevationStyle: .realistic)
+        case .imagery:
+            MKImageryMapConfiguration(elevationStyle: .realistic)
+        }
+    }
+
+    func makeBaseTileOverlay() -> CustomURLTileOverlay? {
+        switch self {
+        case .topo:
+            return CustomURLTileOverlay(
+                urlTemplate: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+                subdomains: ["a", "b", "c"],
+                canReplaceMapContent: true,
+                minimumZ: 1,
+                maximumZ: 16
+            )
+        case .outdoor:
+            return CustomURLTileOverlay(
+                urlTemplate: "https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png",
+                subdomains: ["a", "b", "c"],
+                canReplaceMapContent: true,
+                minimumZ: 1,
+                maximumZ: 17
+            )
+        case .standard, .hybrid, .imagery:
+            return nil
         }
     }
 }
@@ -65,7 +103,7 @@ struct ExploreMapView: UIViewRepresentable {
 
     let heatmapTracks: [[CLLocationCoordinate2D]]
     let heatmapSignature: Int
-    let heatmapMode: ExploreHeatmapMode
+    let heatmapSettings: HeatmapFilterSettings
     let nearbyRoutes: [NearbyRouteItem]
     let selectedRoute: NearbyRouteItem?
     let mapStyle: ExploreMapStyle
@@ -90,69 +128,59 @@ struct ExploreMapView: UIViewRepresentable {
     }
 
     func updateUIView(_ mapView: MKMapView, context: Context) {
-        context.coordinator.onRegionDidChange = onRegionDidChange
-        context.coordinator.onSelectRouteID = onSelectRouteID
+        let coordinator = context.coordinator
+        coordinator.onRegionDidChange = onRegionDidChange
+        coordinator.onSelectRouteID = onSelectRouteID
 
-        if context.coordinator.lastMapStyle != mapStyle {
-            context.coordinator.lastMapStyle = mapStyle
+        let styleChanged = coordinator.lastMapStyle != mapStyle
+        let modeChanged = coordinator.lastHeatmapMode != heatmapSettings.mode
+        let trailsChanged = coordinator.lastTrailsOverlay != heatmapSettings.trailsOverlay
+        let tracksChanged = coordinator.lastHeatmapSignature != heatmapSignature
+        let paletteOrOpacityChanged = coordinator.lastPalette != heatmapSettings.palette
+            || abs(coordinator.lastOpacity - heatmapSettings.opacity) > 0.001
+
+        if styleChanged {
+            coordinator.lastMapStyle = mapStyle
             mapView.preferredConfiguration = mapStyle.mapConfiguration
         }
 
-        let needsHeatmapUpdate = context.coordinator.lastHeatmapSignature != heatmapSignature
-            || context.coordinator.lastHeatmapMode != heatmapMode
-        if needsHeatmapUpdate {
-            context.coordinator.lastHeatmapSignature = heatmapSignature
-            context.coordinator.lastHeatmapMode = heatmapMode
+        coordinator.activePalette = heatmapSettings.palette
+        coordinator.activeAlpha = CGFloat(heatmapSettings.opacity)
+        coordinator.activeHeatmapMode = heatmapSettings.mode
 
-            if let existingArea = context.coordinator.areaHeatmapOverlay {
-                mapView.removeOverlay(existingArea)
-                context.coordinator.areaHeatmapOverlay = nil
-            }
-            if let existingPersonal = context.coordinator.heatmapOverlay {
-                mapView.removeOverlay(existingPersonal)
-                context.coordinator.heatmapOverlay = nil
-            }
+        if styleChanged || modeChanged || trailsChanged || tracksChanged {
+            coordinator.lastHeatmapMode = heatmapSettings.mode
+            coordinator.lastTrailsOverlay = heatmapSettings.trailsOverlay
+            coordinator.lastHeatmapSignature = heatmapSignature
+            coordinator.lastPalette = heatmapSettings.palette
+            coordinator.lastOpacity = heatmapSettings.opacity
 
-            if heatmapMode.showsArea {
-                let areaOverlay = AreaHeatmapTileOverlay()
-                context.coordinator.areaHeatmapOverlay = areaOverlay
-                mapView.addOverlay(areaOverlay, level: .aboveRoads)
-            }
-            if heatmapMode.showsPersonal, !heatmapTracks.isEmpty {
-                let overlay = MovementHeatmapOverlay(coordinateTracks: heatmapTracks)
-                context.coordinator.heatmapOverlay = overlay
-                mapView.addOverlay(overlay, level: .aboveRoads)
-            }
+            coordinator.rebuildOverlays(
+                on: mapView,
+                mapStyle: mapStyle,
+                settings: heatmapSettings,
+                heatmapTracks: heatmapTracks,
+                selectedRoute: selectedRoute
+            )
+            coordinator.lastSelectedRouteID = selectedRoute?.id
+        } else if paletteOrOpacityChanged {
+            coordinator.lastPalette = heatmapSettings.palette
+            coordinator.lastOpacity = heatmapSettings.opacity
+            let areaAlpha = coordinator.areaAlpha(for: heatmapSettings)
+            coordinator.areaHeatmapRenderer?.update(palette: heatmapSettings.palette, alpha: areaAlpha)
+            coordinator.personalHeatmapRenderer?.update(palette: heatmapSettings.palette, alpha: CGFloat(heatmapSettings.opacity))
         }
 
         let selectedID = selectedRoute?.id
-        if context.coordinator.lastSelectedRouteID != selectedID {
-            context.coordinator.lastSelectedRouteID = selectedID
-            if let existingCasing = context.coordinator.selectedCasingPolyline {
-                mapView.removeOverlay(existingCasing)
-                context.coordinator.selectedCasingPolyline = nil
-            }
-            if let existingPolyline = context.coordinator.selectedRoutePolyline {
-                mapView.removeOverlay(existingPolyline)
-                context.coordinator.selectedRoutePolyline = nil
-            }
-            context.coordinator.selectedRouteColor = selectedRoute?.workoutType.color ?? .accentColor
-
-            if let selectedRoute, selectedRoute.coordinates.count > 1 {
-                let coords = selectedRoute.coordinates
-                let casing = unsafe RouteCasingPolyline(coordinates: coords, count: coords.count)
-                let inner = unsafe RouteHighlightPolyline(coordinates: coords, count: coords.count)
-                context.coordinator.selectedCasingPolyline = casing
-                context.coordinator.selectedRoutePolyline = inner
-                mapView.addOverlay(casing, level: .aboveLabels)
-                mapView.addOverlay(inner, level: .aboveLabels)
-            }
+        if coordinator.lastSelectedRouteID != selectedID {
+            coordinator.lastSelectedRouteID = selectedID
+            coordinator.updateSelectedRouteOverlays(on: mapView, selectedRoute: selectedRoute)
         }
 
         let routeIDs = nearbyRoutes.map(\.id)
-        if context.coordinator.lastNearbyRouteIDs != routeIDs || context.coordinator.lastAnnotatedSelectedID != selectedID {
-            context.coordinator.lastNearbyRouteIDs = routeIDs
-            context.coordinator.lastAnnotatedSelectedID = selectedID
+        if coordinator.lastNearbyRouteIDs != routeIDs || coordinator.lastAnnotatedSelectedID != selectedID {
+            coordinator.lastNearbyRouteIDs = routeIDs
+            coordinator.lastAnnotatedSelectedID = selectedID
 
             let oldRouteAnnotations = mapView.annotations.filter { $0 is RoutePinAnnotation }
             mapView.removeAnnotations(oldRouteAnnotations)
@@ -187,8 +215,8 @@ struct ExploreMapView: UIViewRepresentable {
             mapView.addAnnotations(annotations)
         }
 
-        if let cameraCommand, context.coordinator.lastCameraCommandID != cameraCommand.id {
-            context.coordinator.lastCameraCommandID = cameraCommand.id
+        if let cameraCommand, coordinator.lastCameraCommandID != cameraCommand.id {
+            coordinator.lastCameraCommandID = cameraCommand.id
             switch cameraCommand.action {
             case .centerOnUser:
                 if let userLocation = mapView.userLocation.location {
@@ -224,13 +252,24 @@ struct ExploreMapView: UIViewRepresentable {
         var lastMapStyle: ExploreMapStyle?
         var lastHeatmapSignature: Int?
         var lastHeatmapMode: ExploreHeatmapMode?
+        var lastTrailsOverlay: WaymarkedTrailsLayer?
+        var lastPalette: HeatmapPalette = .fire
+        var lastOpacity: Double = 0.85
         var lastSelectedRouteID: String?
         var lastAnnotatedSelectedID: String?
         var lastNearbyRouteIDs: [String] = []
         var lastCameraCommandID: UUID?
 
-        var areaHeatmapOverlay: AreaHeatmapTileOverlay?
-        var heatmapOverlay: MovementHeatmapOverlay?
+        var activePalette: HeatmapPalette = .fire
+        var activeAlpha: CGFloat = 0.85
+        var activeHeatmapMode: ExploreHeatmapMode = .area
+
+        var baseTileOverlay: CustomURLTileOverlay?
+        var areaHeatmapOverlay: AreaHeatmapOverlay?
+        weak var areaHeatmapRenderer: AreaHeatmapOverlayRenderer?
+        var trailsTileOverlay: CustomURLTileOverlay?
+        var personalHeatmapOverlay: MovementHeatmapOverlay?
+        weak var personalHeatmapRenderer: MovementHeatmapOverlayRenderer?
         fileprivate var selectedCasingPolyline: RouteCasingPolyline?
         fileprivate var selectedRoutePolyline: RouteHighlightPolyline?
         var selectedRouteColor: Color = .accentColor
@@ -244,14 +283,96 @@ struct ExploreMapView: UIViewRepresentable {
             self.onSelectRouteID = onSelectRouteID
         }
 
+        func areaAlpha(for settings: HeatmapFilterSettings) -> CGFloat {
+            settings.mode == .combined ? CGFloat(settings.opacity * 0.72) : CGFloat(settings.opacity)
+        }
+
+        func rebuildOverlays(
+            on mapView: MKMapView,
+            mapStyle: ExploreMapStyle,
+            settings: HeatmapFilterSettings,
+            heatmapTracks: [[CLLocationCoordinate2D]],
+            selectedRoute: NearbyRouteItem?
+        ) {
+            mapView.removeOverlays(mapView.overlays)
+            baseTileOverlay = nil
+            areaHeatmapOverlay = nil
+            areaHeatmapRenderer = nil
+            trailsTileOverlay = nil
+            personalHeatmapOverlay = nil
+            personalHeatmapRenderer = nil
+            selectedCasingPolyline = nil
+            selectedRoutePolyline = nil
+
+            let overlayLevel: MKOverlayLevel = mapStyle.usesCustomBaseTiles ? .aboveLabels : .aboveRoads
+
+            if let base = mapStyle.makeBaseTileOverlay() {
+                baseTileOverlay = base
+                mapView.addOverlay(base, level: .aboveLabels)
+            }
+
+            if settings.mode.showsArea {
+                let area = AreaHeatmapOverlay()
+                areaHeatmapOverlay = area
+                mapView.addOverlay(area, level: overlayLevel)
+            }
+
+            if let template = settings.trailsOverlay.urlTemplate {
+                let trails = CustomURLTileOverlay(
+                    urlTemplate: template,
+                    canReplaceMapContent: false,
+                    minimumZ: 8,
+                    maximumZ: 16
+                )
+                trailsTileOverlay = trails
+                mapView.addOverlay(trails, level: overlayLevel)
+            }
+
+            if settings.mode.showsPersonal, !heatmapTracks.isEmpty {
+                let personal = MovementHeatmapOverlay(coordinateTracks: heatmapTracks)
+                personalHeatmapOverlay = personal
+                mapView.addOverlay(personal, level: overlayLevel)
+            }
+
+            updateSelectedRouteOverlays(on: mapView, selectedRoute: selectedRoute)
+        }
+
+        func updateSelectedRouteOverlays(on mapView: MKMapView, selectedRoute: NearbyRouteItem?) {
+            if let existingCasing = selectedCasingPolyline {
+                mapView.removeOverlay(existingCasing)
+                selectedCasingPolyline = nil
+            }
+            if let existingPolyline = selectedRoutePolyline {
+                mapView.removeOverlay(existingPolyline)
+                selectedRoutePolyline = nil
+            }
+            selectedRouteColor = selectedRoute?.workoutType.color ?? .accentColor
+
+            if let selectedRoute, selectedRoute.coordinates.count > 1 {
+                let coords = selectedRoute.coordinates
+                let casing = unsafe RouteCasingPolyline(coordinates: coords, count: coords.count)
+                let inner = unsafe RouteHighlightPolyline(coordinates: coords, count: coords.count)
+                selectedCasingPolyline = casing
+                selectedRoutePolyline = inner
+                mapView.addOverlay(casing, level: .aboveLabels)
+                mapView.addOverlay(inner, level: .aboveLabels)
+            }
+        }
+
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-            if let tileOverlay = overlay as? AreaHeatmapTileOverlay {
-                let renderer = MKTileOverlayRenderer(tileOverlay: tileOverlay)
-                renderer.alpha = lastHeatmapMode == .combined ? 0.65 : 0.88
+            if let area = overlay as? AreaHeatmapOverlay {
+                let alpha = activeHeatmapMode == .combined ? activeAlpha * 0.72 : activeAlpha
+                let renderer = AreaHeatmapOverlayRenderer(overlay: area, palette: activePalette, alpha: alpha)
+                areaHeatmapRenderer = renderer
                 return renderer
             }
             if let heatmap = overlay as? MovementHeatmapOverlay {
-                return MovementHeatmapOverlayRenderer(overlay: heatmap)
+                let renderer = MovementHeatmapOverlayRenderer(overlay: heatmap, palette: activePalette, alpha: activeAlpha)
+                personalHeatmapRenderer = renderer
+                return renderer
+            }
+            if let tileOverlay = overlay as? CustomURLTileOverlay {
+                return MKTileOverlayRenderer(tileOverlay: tileOverlay)
             }
             if let casing = overlay as? RouteCasingPolyline {
                 let renderer = MKPolylineRenderer(polyline: casing)

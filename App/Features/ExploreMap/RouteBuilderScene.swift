@@ -28,17 +28,33 @@ struct RouteBuilderScene: View {
 
     let initialCenter: CLLocationCoordinate2D?
     let heatmapTracks: [[CLLocationCoordinate2D]]
+    let palette: HeatmapPalette
+    let trailsLayer: WaymarkedTrailsLayer
 
     @State private var waypoints: [CLLocationCoordinate2D] = []
     @State private var segments: [[CLLocationCoordinate2D]] = []
     @State private var snapToPaths: Bool = true
     @State private var workoutType: WorkoutType = .running
     @State private var showHeatmap: Bool = true
-    @State private var mapStyle: ExploreMapStyle = .standard
+    @State private var mapStyle: ExploreMapStyle
     @State private var isRouting: Bool = false
     @State private var routingGeneration: Int = 0
     @State private var showSaveAlert: Bool = false
     @State private var routeName: String = ""
+
+    init(
+        initialCenter: CLLocationCoordinate2D?,
+        heatmapTracks: [[CLLocationCoordinate2D]],
+        initialMapStyle: ExploreMapStyle = .standard,
+        initialPalette: HeatmapPalette = .fire,
+        initialTrailsLayer: WaymarkedTrailsLayer = .none
+    ) {
+        self.initialCenter = initialCenter
+        self.heatmapTracks = heatmapTracks
+        self.palette = initialPalette
+        self.trailsLayer = initialTrailsLayer
+        self._mapStyle = State(initialValue: initialMapStyle)
+    }
 
     private var combinedPolyline: [CLLocationCoordinate2D] {
         guard !segments.isEmpty else { return waypoints }
@@ -85,6 +101,8 @@ struct RouteBuilderScene: View {
             polylineCoordinates: combinedPolyline,
             heatmapTracks: heatmapTracks,
             showHeatmap: showHeatmap,
+            palette: palette,
+            trailsLayer: trailsLayer,
             mapStyle: mapStyle,
             onAddWaypoint: addWaypoint
         )
@@ -117,6 +135,16 @@ struct RouteBuilderScene: View {
                 }
             } label: {
                 Image(systemName: workoutTypeIcon)
+            }
+
+            Menu {
+                Picker("workout_map_style", selection: $mapStyle) {
+                    ForEach(ExploreMapStyle.allCases) { style in
+                        Label(style.titleKey, systemImage: style.systemImage).tag(style)
+                    }
+                }
+            } label: {
+                Image(systemName: mapStyle.systemImage)
             }
 
             Button {

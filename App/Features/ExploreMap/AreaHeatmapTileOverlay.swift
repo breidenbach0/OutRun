@@ -16,185 +16,161 @@
 // along with this program. If not, see https://www.gnu.org/licenses/.
 //
 
+import Accelerate
 import CoreGraphics
+import CoreLocation
 import Foundation
 import MapKit
-import SwiftUI
 import UIKit
 
-enum ExploreHeatmapMode: String, CaseIterable, Identifiable, Hashable, Sendable {
-    case area
-    case personal
-    case combined
-    case off
+final class AreaHeatmapOverlay: NSObject, MKOverlay, @unchecked Sendable {
 
-    var id: String { rawValue }
+    static let tileDimension = 256
+    static let minZoom = 2
+    static let maxZoom = 15
 
-    var isEnabled: Bool { self != .off }
-    var showsArea: Bool { self == .area || self == .combined }
-    var showsPersonal: Bool { self == .personal || self == .combined }
+    let coordinate = CLLocationCoordinate2D(latitude: 0, longitude: 0)
+    let boundingMapRect = MKMapRect.world
 
-    var titleKey: LocalizedStringKey {
-        switch self {
-        case .area: "map_heatmap_mode_area"
-        case .personal: "map_heatmap_mode_personal"
-        case .combined: "map_heatmap_mode_combined"
-        case .off: "map_heatmap_mode_off"
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .area: "flame.fill"
-        case .personal: "figure.run"
-        case .combined: "flame.circle.fill"
-        case .off: "flame"
-        }
-    }
-}
-
-final class AreaHeatmapTileOverlay: MKTileOverlay, @unchecked Sendable {
-
-    private static let tileDimension = 256
-
-    private static let emptyTilePNG: Data = {
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-        let bitmapInfo = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
-        var pixel: UInt32 = 0
-        let data = unsafe withUnsafeMutableBytes(of: &pixel) { rawBytes -> Data? in
-            guard let ctx = unsafe CGContext(
-                data: rawBytes.baseAddress,
-                width: 1,
-                height: 1,
-                bitsPerComponent: 8,
-                bytesPerRow: 4,
-                space: colorSpace,
-                bitmapInfo: bitmapInfo
-            ),
-            let image = ctx.makeImage()
-            else { return nil }
-            return UIImage(cgImage: image).pngData()
-        }
-        return data ?? Data()
-    }()
-
-    /// Strava-inspired premultiplied RGBA8888 LUT for area movement traction.
-    private static let heatLUT: [UInt32] = {
-        var lut = [UInt32](repeating: 0, count: 256)
-        for index in 1..<256 {
-            let t = Double(index) / 255.0
-            let r: Double
-            let g: Double
-            let b: Double
-            let a: Double
-
-            switch t {
-            case ..<0.25:
-                let u = t / 0.25
-                r = 0.92 + 0.08 * u
-                g = 0.16 + 0.18 * u
-                b = 0.02
-                a = 0.30 + 0.40 * u
-            case 0.25..<0.6:
-                let u = (t - 0.25) / 0.35
-                r = 1.0
-                g = 0.34 + 0.44 * u
-                b = 0.02 + 0.08 * u
-                a = 0.70 + 0.22 * u
-            case 0.6..<0.88:
-                let u = (t - 0.6) / 0.28
-                r = 1.0
-                g = 0.78 + 0.18 * u
-                b = 0.10 + 0.45 * u
-                a = 0.92 + 0.06 * u
-            default:
-                let u = (t - 0.88) / 0.12
-                r = 1.0
-                g = 0.96 + 0.04 * u
-                b = 0.55 + 0.40 * u
-                a = 0.98
-            }
-
-            let red = UInt32((r * a * 255.0).rounded().clamped(to: 0...255))
-            let green = UInt32((g * a * 255.0).rounded().clamped(to: 0...255))
-            let blue = UInt32((b * a * 255.0).rounded().clamped(to: 0...255))
-            let alpha = UInt32((a * 255.0).rounded().clamped(to: 0...255))
-
-            lut[index] = red | (green << 8) | (blue << 16) | (alpha << 24)
-        }
-        return lut
-    }()
-
-    private let cache: NSCache<NSString, NSData> = {
+    private let densityCache: NSCache<NSString, NSData> = {
         let cache = NSCache<NSString, NSData>()
+        cache.countLimit = 600
+        return cache
+    }()
+
+    private let imageCache: NSCache<NSString, CGImage> = {
+        let cache = NSCache<NSString, CGImage>()
         cache.countLimit = 400
         return cache
     }()
 
+    private let stateLock = NSLock()
+    private var inFlightKeys: Set<String> = []
+    private let subdomains = ["a", "b", "c"]
+
     private let session: URLSession = {
         let config = URLSessionConfiguration.default
         config.urlCache = URLCache(
-            memoryCapacity: 50 * 1024 * 1024,
-            diskCapacity: 150 * 1024 * 1024
+            memoryCapacity: 60 * 1024 * 1024,
+            diskCapacity: 200 * 1024 * 1024
         )
         config.requestCachePolicy = .returnCacheDataElseLoad
+        config.httpMaximumConnectionsPerHost = 6
+        config.timeoutIntervalForRequest = 12
         config.httpAdditionalHeaders = ["User-Agent": "OutRun/2.0 (iOS)"]
         return URLSession(configuration: config)
     }()
 
-    init() {
-        super.init(urlTemplate: "https://gps-tile.openstreetmap.org/lines/{z}/{x}/{y}.png")
-        self.canReplaceMapContent = false
-        self.minimumZ = 2
-        self.maximumZ = 18
-        self.tileSize = CGSize(width: Self.tileDimension, height: Self.tileDimension)
+    enum CachedTileResult {
+        case image(CGImage)
+        case empty
+        case miss
     }
 
-    override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, (any Error)?) -> Void) {
-        let cacheKey = "\(path.z)/\(path.x)/\(path.y)" as NSString
-        if let cached = cache.object(forKey: cacheKey) {
-            result(cached as Data, nil)
+    func cachedTile(z: Int, x: Int, y: Int, palette: HeatmapPalette) -> CachedTileResult {
+        let tileKey = "\(z)/\(x)/\(y)"
+        let imageKey = "\(palette.rawValue)/\(tileKey)" as NSString
+        if let cgImage = imageCache.object(forKey: imageKey) {
+            return .image(cgImage)
+        }
+
+        if let densityData = densityCache.object(forKey: tileKey as NSString) as Data? {
+            if densityData.isEmpty {
+                return .empty
+            }
+            if let cgImage = Self.buildTileCGImage(densityData: densityData, palette: palette) {
+                imageCache.setObject(cgImage, forKey: imageKey)
+                return .image(cgImage)
+            }
+            return .empty
+        }
+
+        return .miss
+    }
+
+    func requestTile(z: Int, x: Int, y: Int, onReady: @escaping @Sendable (MKMapRect) -> Void) {
+        let tileKey = "\(z)/\(x)/\(y)"
+        let shouldStart: Bool = stateLock.withLock {
+            if inFlightKeys.contains(tileKey) {
+                return false
+            }
+            inFlightKeys.insert(tileKey)
+            return true
+        }
+        guard shouldStart else { return }
+
+        let subdomain = subdomains[(x + y) % subdomains.count]
+        guard let url = URL(string: "https://gps-\(subdomain).tile.openstreetmap.org/lines/\(z)/\(x)/\(y).png") else {
+            _ = stateLock.withLock { inFlightKeys.remove(tileKey) }
             return
         }
 
-        let callback = CallbackBox(result)
-        let tileURL = url(forTilePath: path)
+        let tileRect = Self.mapRect(forTileX: x, y: y, z: z)
         let session = self.session
-        let cache = self.cache
+        let densityCache = self.densityCache
 
-        Task.detached(priority: .userInitiated) {
-            do {
-                let (data, response) = try await session.data(from: tileURL)
-                if let httpResponse = response as? HTTPURLResponse {
-                    if httpResponse.statusCode == 404 || httpResponse.statusCode == 204 {
-                        let empty = Self.emptyTilePNG
-                        cache.setObject(empty as NSData, forKey: cacheKey)
-                        callback.invoke(empty, nil)
-                        return
-                    }
-                    guard (200..<300).contains(httpResponse.statusCode) else {
-                        callback.invoke(nil, URLError(.badServerResponse))
-                        return
-                    }
+        Task.detached(priority: .userInitiated) { [weak self] in
+            defer {
+                self?.finishInFlight(key: tileKey)
+            }
+
+            if let result = await Self.fetchAndProcessTile(url: url, session: session) {
+                densityCache.setObject(result as NSData, forKey: tileKey as NSString)
+                if !result.isEmpty {
+                    onReady(tileRect)
                 }
-
-                guard !data.isEmpty else {
-                    let empty = Self.emptyTilePNG
-                    cache.setObject(empty as NSData, forKey: cacheKey)
-                    callback.invoke(empty, nil)
-                    return
-                }
-
-                let output = Self.recolorTileToHeatmap(pngData: data) ?? Self.emptyTilePNG
-                cache.setObject(output as NSData, forKey: cacheKey)
-                callback.invoke(output, nil)
-            } catch {
-                callback.invoke(nil, error)
             }
         }
     }
 
-    private static func recolorTileToHeatmap(pngData: Data) -> Data? {
+    private func finishInFlight(key: String) {
+        _ = stateLock.withLock { inFlightKeys.remove(key) }
+    }
+
+    static func mapRect(forTileX x: Int, y: Int, z: Int) -> MKMapRect {
+        let tileCount = Double(1 << z)
+        let tileWorldSize = MKMapSize.world.width / tileCount
+        return MKMapRect(
+            x: Double(x) * tileWorldSize,
+            y: Double(y) * tileWorldSize,
+            width: tileWorldSize,
+            height: tileWorldSize
+        )
+    }
+
+    private static func fetchAndProcessTile(url: URL, session: URLSession) async -> Data? {
+        for attempt in 0..<2 {
+            do {
+                let (data, response) = try await session.data(from: url)
+                if let httpResponse = response as? HTTPURLResponse {
+                    if httpResponse.statusCode == 404 || httpResponse.statusCode == 204 {
+                        return Data()
+                    }
+                    if httpResponse.statusCode == 429 || httpResponse.statusCode >= 500 {
+                        if attempt == 0 {
+                            try? await Task.sleep(for: .milliseconds(350))
+                            continue
+                        }
+                        return nil
+                    }
+                    guard (200..<300).contains(httpResponse.statusCode) else {
+                        return nil
+                    }
+                }
+                guard !data.isEmpty else { return Data() }
+                return extractDensityMap(fromPNGData: data) ?? Data()
+            } catch {
+                if attempt == 0 {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    continue
+                }
+                return nil
+            }
+        }
+        return nil
+    }
+
+    private static func extractDensityMap(fromPNGData pngData: Data) -> Data? {
         guard let sourceImage = UIImage(data: pngData)?.cgImage else { return nil }
         let width = tileDimension
         let height = tileDimension
@@ -228,20 +204,80 @@ final class AreaHeatmapTileOverlay: MKTileOverlay, @unchecked Sendable {
         }
         guard maxAlpha > 0 else { return nil }
 
-        let blurred = boxBlur(alpha, width: width, height: height, radius: 2)
+        var blurred = [UInt8](repeating: 0, count: pixelCount)
+        let blurSucceeded = alpha.withUnsafeMutableBufferPointer { srcPtr -> Bool in
+            blurred.withUnsafeMutableBufferPointer { dstPtr -> Bool in
+                guard let srcBase = unsafe srcPtr.baseAddress,
+                      let dstBase = unsafe dstPtr.baseAddress
+                else { return false }
 
-        var outputRGBA = [UInt32](repeating: 0, count: pixelCount)
-        let lut = heatLUT
-        for i in 0..<pixelCount {
-            let orig = Int(alpha[i])
-            let soft = (blurred[i] * 145) / 100
-            let density = min(255, max(orig, soft))
-            if density > 0 {
-                outputRGBA[i] = lut[density]
+                var srcBuffer = unsafe vImage_Buffer(
+                    data: srcBase,
+                    height: vImagePixelCount(height),
+                    width: vImagePixelCount(width),
+                    rowBytes: width
+                )
+                var dstBuffer = unsafe vImage_Buffer(
+                    data: dstBase,
+                    height: vImagePixelCount(height),
+                    width: vImagePixelCount(width),
+                    rowBytes: width
+                )
+                let error = unsafe vImageBoxConvolve_Planar8(
+                    &srcBuffer,
+                    &dstBuffer,
+                    nil,
+                    0,
+                    0,
+                    5,
+                    5,
+                    0,
+                    vImage_Flags(kvImageEdgeExtend)
+                )
+                return error == kvImageNoError
             }
         }
 
-        let outImage = outputRGBA.withUnsafeMutableBytes { rawBytes -> CGImage? in
+        var density = [UInt8](repeating: 0, count: pixelCount)
+        if blurSucceeded {
+            for i in 0..<pixelCount {
+                let orig = Int(alpha[i])
+                let soft = (Int(blurred[i]) * 145) / 100
+                let combined = min(255, max(orig, soft))
+                density[i] = UInt8(combined)
+            }
+        } else {
+            density = alpha
+        }
+
+        return Data(density)
+    }
+
+    private static func buildTileCGImage(densityData: Data, palette: HeatmapPalette) -> CGImage? {
+        let width = tileDimension
+        let height = tileDimension
+        let pixelCount = width * height
+        guard densityData.count == pixelCount else { return nil }
+
+        let lut = HeatmapPalette.lut(for: palette)
+        var outputRGBA = [UInt32](repeating: 0, count: pixelCount)
+        var hasHeat = false
+
+        densityData.withUnsafeBytes { rawBytes in
+            guard let ptr = unsafe rawBytes.bindMemory(to: UInt8.self).baseAddress else { return }
+            for i in 0..<pixelCount {
+                let d = Int(unsafe ptr[i])
+                if d > 0 {
+                    outputRGBA[i] = lut[d]
+                    hasHeat = true
+                }
+            }
+        }
+        guard hasHeat else { return nil }
+
+        let rgbSpace = CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+        return outputRGBA.withUnsafeMutableBytes { rawBytes -> CGImage? in
             guard let ctx = unsafe CGContext(
                 data: rawBytes.baseAddress,
                 width: width,
@@ -253,58 +289,119 @@ final class AreaHeatmapTileOverlay: MKTileOverlay, @unchecked Sendable {
             ) else { return nil }
             return ctx.makeImage()
         }
-        return outImage.flatMap { UIImage(cgImage: $0).pngData() }
-    }
-
-    private static func boxBlur(_ input: [UInt8], width: Int, height: Int, radius: Int) -> [Int] {
-        let count = width * height
-        var horiz = [Int](repeating: 0, count: count)
-        var vert = [Int](repeating: 0, count: count)
-
-        for y in 0..<height {
-            let rowStart = y * width
-            for x in 0..<width {
-                let lo = max(0, x - radius)
-                let hi = min(width - 1, x + radius)
-                var sum = 0
-                for kx in lo...hi {
-                    sum += Int(input[rowStart + kx])
-                }
-                horiz[rowStart + x] = sum / (hi - lo + 1)
-            }
-        }
-
-        for y in 0..<height {
-            let lo = max(0, y - radius)
-            let hi = min(height - 1, y + radius)
-            let span = hi - lo + 1
-            for x in 0..<width {
-                var sum = 0
-                for ky in lo...hi {
-                    sum += horiz[ky * width + x]
-                }
-                vert[y * width + x] = sum / span
-            }
-        }
-
-        return vert
     }
 }
 
-private final class CallbackBox: @unchecked Sendable {
-    private let closure: (Data?, (any Error)?) -> Void
+final class AreaHeatmapOverlayRenderer: MKOverlayRenderer, @unchecked Sendable {
 
-    init(_ closure: @escaping (Data?, (any Error)?) -> Void) {
-        self.closure = closure
+    private let configLock = NSLock()
+    private var _palette: HeatmapPalette
+
+    init(overlay: AreaHeatmapOverlay, palette: HeatmapPalette = .fire, alpha: CGFloat = 0.85) {
+        self._palette = palette
+        super.init(overlay: overlay)
+        self.alpha = alpha
     }
 
-    func invoke(_ data: Data?, _ error: (any Error)?) {
-        closure(data, error)
+    func update(palette: HeatmapPalette, alpha: CGFloat) {
+        let needsRedraw = configLock.withLock { () -> Bool in
+            let paletteChanged = _palette != palette
+            _palette = palette
+            return paletteChanged
+        }
+        if abs(self.alpha - alpha) > 0.001 {
+            self.alpha = alpha
+        }
+        if needsRedraw {
+            setNeedsDisplay()
+        }
     }
-}
 
-private extension Double {
-    func clamped(to range: ClosedRange<Double>) -> Double {
-        min(max(self, range.lowerBound), range.upperBound)
+    override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
+        guard let areaOverlay = overlay as? AreaHeatmapOverlay,
+              mapRect.size.width > 0,
+              mapRect.size.height > 0,
+              zoomScale > 0
+        else { return }
+
+        let activePalette = configLock.withLock { _palette }
+        let rawZoom = Int(round(log2(Double(zoomScale)) + 20.0))
+        let z = max(AreaHeatmapOverlay.minZoom, min(AreaHeatmapOverlay.maxZoom, rawZoom))
+        let maxIndex = (1 << z) - 1
+        let tileWorldSize = MKMapSize.world.width / Double(1 << z)
+
+        let minX = max(0, Int(floor(mapRect.minX / tileWorldSize)))
+        let maxX = min(maxIndex, Int(floor((mapRect.maxX - 0.0001) / tileWorldSize)))
+        let minY = max(0, Int(floor(mapRect.minY / tileWorldSize)))
+        let maxY = min(maxIndex, Int(floor((mapRect.maxY - 0.0001) / tileWorldSize)))
+
+        guard minX <= maxX, minY <= maxY else { return }
+
+        for x in minX...maxX {
+            for y in minY...maxY {
+                let tileRect = AreaHeatmapOverlay.mapRect(forTileX: x, y: y, z: z)
+                let destRect = rect(for: tileRect)
+
+                switch areaOverlay.cachedTile(z: z, x: x, y: y, palette: activePalette) {
+                case .image(let cgImage):
+                    drawFlipped(cgImage, in: destRect, context: context)
+                case .empty:
+                    continue
+                case .miss:
+                    areaOverlay.requestTile(z: z, x: x, y: y) { [weak self] readyRect in
+                        DispatchQueue.main.async {
+                            self?.setNeedsDisplay(readyRect)
+                        }
+                    }
+                    if let fallbackImage = findParentFallback(
+                        overlay: areaOverlay,
+                        z: z,
+                        x: x,
+                        y: y,
+                        palette: activePalette
+                    ) {
+                        drawFlipped(fallbackImage, in: destRect, context: context)
+                    }
+                }
+            }
+        }
+    }
+
+    private func findParentFallback(
+        overlay: AreaHeatmapOverlay,
+        z: Int,
+        x: Int,
+        y: Int,
+        palette: HeatmapPalette
+    ) -> CGImage? {
+        for dz in 1...3 {
+            let parentZ = z - dz
+            guard parentZ >= AreaHeatmapOverlay.minZoom else { break }
+            let parentX = x >> dz
+            let parentY = y >> dz
+
+            if case .image(let parentImage) = overlay.cachedTile(z: parentZ, x: parentX, y: parentY, palette: palette) {
+                let subCount = 1 << dz
+                let subSize = Double(AreaHeatmapOverlay.tileDimension) / Double(subCount)
+                let localX = x & (subCount - 1)
+                let localY = y & (subCount - 1)
+                let cropRect = CGRect(
+                    x: Double(localX) * subSize,
+                    y: Double(localY) * subSize,
+                    width: subSize,
+                    height: subSize
+                )
+                return parentImage.cropping(to: cropRect)
+            }
+        }
+        return nil
+    }
+
+    private func drawFlipped(_ image: CGImage, in destRect: CGRect, context: CGContext) {
+        context.saveGState()
+        context.translateBy(x: destRect.minX, y: destRect.maxY)
+        context.scaleBy(x: 1, y: -1)
+        context.draw(image, in: CGRect(origin: .zero, size: destRect.size))
+        context.restoreGState()
     }
 }

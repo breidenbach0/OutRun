@@ -24,11 +24,17 @@ struct RouteBuilderRoute: RouteProtocol {
 
     let initialCenter: PlannedRoute.Coordinate?
     let heatmapTracks: [[PlannedRoute.Coordinate]]
+    var initialMapStyle: ExploreMapStyle = .standard
+    var initialPalette: HeatmapPalette = .fire
+    var initialTrailsLayer: WaymarkedTrailsLayer = .none
 
     func content(in context: RouteContext) -> some View {
         RouteBuilderScene(
             initialCenter: initialCenter?.clCoordinate,
-            heatmapTracks: heatmapTracks.map { $0.map(\.clCoordinate) }
+            heatmapTracks: heatmapTracks.map { $0.map(\.clCoordinate) },
+            initialMapStyle: initialMapStyle,
+            initialPalette: initialPalette,
+            initialTrailsLayer: initialTrailsLayer
         )
     }
 }
