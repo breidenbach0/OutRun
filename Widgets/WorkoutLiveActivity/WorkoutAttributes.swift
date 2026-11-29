@@ -27,21 +27,44 @@ public struct WorkoutAttributes: ActivityAttributes {
         public var isPaused: Bool
         public var duration: DynamicTimeInterval
         public var distance: Measurement<UnitLength>
+        public var speed: Measurement<UnitSpeed>
         /// The preferences of the user recording the workout, used to display metrics in the preferred units.
         public var preferences: RawPreferences
+
+        private enum CodingKeys: String, CodingKey {
+            case type
+            case isPaused
+            case duration
+            case distance
+            case speed
+            case preferences
+        }
 
         public init(
             type: WorkoutType,
             isPaused: Bool,
             duration: DynamicTimeInterval,
             distance: Measurement<UnitLength>,
+            speed: Measurement<UnitSpeed> = .init(value: 0, unit: .metersPerSecond),
             preferences: RawPreferences
         ) {
             self.type = type
             self.isPaused = isPaused
             self.duration = duration
             self.distance = distance
+            self.speed = speed
             self.preferences = preferences
+        }
+
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.type = try container.decode(WorkoutType.self, forKey: .type)
+            self.isPaused = try container.decode(Bool.self, forKey: .isPaused)
+            self.duration = try container.decode(DynamicTimeInterval.self, forKey: .duration)
+            self.distance = try container.decode(Measurement<UnitLength>.self, forKey: .distance)
+            self.speed = try container.decodeIfPresent(Measurement<UnitSpeed>.self, forKey: .speed)
+                ?? .init(value: 0, unit: .metersPerSecond)
+            self.preferences = try container.decode(RawPreferences.self, forKey: .preferences)
         }
     }
 
