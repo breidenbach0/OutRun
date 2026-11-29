@@ -35,7 +35,7 @@ struct RouteBuilderScene: View {
     @State private var segments: [[CLLocationCoordinate2D]] = []
     @State private var snapToPaths: Bool = true
     @State private var workoutType: WorkoutType = .running
-    @State private var showHeatmap: Bool = true
+    @State private var heatmapMode: ExploreHeatmapMode
     @State private var mapStyle: ExploreMapStyle
     @State private var isRouting: Bool = false
     @State private var routingGeneration: Int = 0
@@ -46,6 +46,7 @@ struct RouteBuilderScene: View {
         initialCenter: CLLocationCoordinate2D?,
         heatmapTracks: [[CLLocationCoordinate2D]],
         initialMapStyle: ExploreMapStyle = .standard,
+        initialHeatmapMode: ExploreHeatmapMode = .personal,
         initialPalette: HeatmapPalette = .fire,
         initialTrailsLayer: WaymarkedTrailsLayer = .none
     ) {
@@ -54,6 +55,7 @@ struct RouteBuilderScene: View {
         self.palette = initialPalette
         self.trailsLayer = initialTrailsLayer
         self._mapStyle = State(initialValue: initialMapStyle)
+        self._heatmapMode = State(initialValue: initialHeatmapMode)
     }
 
     private var combinedPolyline: [CLLocationCoordinate2D] {
@@ -100,7 +102,7 @@ struct RouteBuilderScene: View {
             waypoints: waypoints,
             polylineCoordinates: combinedPolyline,
             heatmapTracks: heatmapTracks,
-            showHeatmap: showHeatmap,
+            heatmapMode: heatmapMode,
             palette: palette,
             trailsLayer: trailsLayer,
             mapStyle: mapStyle,
@@ -147,11 +149,15 @@ struct RouteBuilderScene: View {
                 Image(systemName: mapStyle.systemImage)
             }
 
-            Button {
-                showHeatmap.toggle()
+            Menu {
+                Picker("map_heatmap_source", selection: $heatmapMode) {
+                    ForEach(ExploreHeatmapMode.allCases) { mode in
+                        Label(mode.titleKey, systemImage: mode.systemImage).tag(mode)
+                    }
+                }
             } label: {
-                Image(systemName: showHeatmap ? "flame.fill" : "flame")
-                    .foregroundStyle(showHeatmap ? .orange : .primary)
+                Image(systemName: heatmapMode.isEnabled ? "flame.fill" : "flame")
+                    .foregroundStyle(heatmapMode.isEnabled ? .orange : .primary)
             }
 
             Button {

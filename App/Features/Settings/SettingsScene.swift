@@ -27,6 +27,7 @@ struct SettingsScene: View {
     @Environment(OutRunCore.self) private var core
     @Environment(UserPreferences.self) private var userPreferences
     @Environment(RouterNode.self) private var node
+    @Environment(PlannedRouteStore.self) private var routeStore: PlannedRouteStore?
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -236,6 +237,9 @@ struct SettingsScene: View {
         Task {
             do {
                 try await core.reset()
+                routeStore?.clearAll()
+                ExternalTileCache.clear()
+                UserDefaults.standard.removeObject(forKey: "recording_map_style")
             } catch {
                 resetError = error
             }

@@ -21,8 +21,8 @@ import OutRunCore
 import SwiftUI
 
 enum ExploreHeatmapMode: String, CaseIterable, Identifiable, Hashable, Sendable {
-    case area
     case personal
+    case area
     case combined
     case off
 
@@ -208,7 +208,7 @@ enum WaymarkedTrailsLayer: String, CaseIterable, Identifiable, Hashable, Sendabl
 }
 
 struct HeatmapFilterSettings: Equatable, Hashable, Sendable {
-    var mode: ExploreHeatmapMode = .area
+    var mode: ExploreHeatmapMode = .personal
     var palette: HeatmapPalette = .fire
     var opacity: Double = 0.85
     var personalWorkoutType: WorkoutType? = nil

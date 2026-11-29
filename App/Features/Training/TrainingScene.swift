@@ -36,7 +36,10 @@ struct TrainingScene: View {
         Group {
             switch mode {
             case .record:
-                RecordingScene(isEmbeddedInTab: true)
+                RecordingScene(isEmbeddedInTab: true) {
+                    modePicker
+                }
+                .toolbar(.hidden, for: .navigationBar)
             case .manual:
                 WorkoutEditScene(workout: nil, addCloseButton: false) { workoutID in
                     manualFormID = UUID()
@@ -47,22 +50,16 @@ struct TrainingScene: View {
                     }
                 }
                 .id(manualFormID)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(.visible, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        modePicker
+                    }
+                }
                 .overlay(alignment: .top) {
                     savedManualWorkoutCard
                 }
-            }
-        }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Picker("training_mode", selection: $mode) {
-                    ForEach(TrainingMode.allCases, id: \.self) { option in
-                        Text(option.titleKey).tag(option)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .disabled(recorder.status.isCollectingData)
             }
         }
         .onChange(of: recorder.status.isCollectingData, initial: true) { _, isRecording in
@@ -71,6 +68,18 @@ struct TrainingScene: View {
             }
         }
         .errorAlert($error)
+    }
+
+    @ViewBuilder
+    private var modePicker: some View {
+        Picker("training_mode", selection: $mode) {
+            ForEach(TrainingMode.allCases, id: \.self) { option in
+                Text(option.titleKey).tag(option)
+            }
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .disabled(recorder.status.isCollectingData)
     }
 
     @ViewBuilder

@@ -26,7 +26,7 @@ struct RouteBuilderMapView: UIViewRepresentable {
     let waypoints: [CLLocationCoordinate2D]
     let polylineCoordinates: [CLLocationCoordinate2D]
     let heatmapTracks: [[CLLocationCoordinate2D]]
-    let showHeatmap: Bool
+    let heatmapMode: ExploreHeatmapMode
     let palette: HeatmapPalette
     let trailsLayer: WaymarkedTrailsLayer
     let mapStyle: ExploreMapStyle
@@ -62,7 +62,7 @@ struct RouteBuilderMapView: UIViewRepresentable {
         coordinator.activePalette = palette
 
         let styleChanged = coordinator.lastMapStyle != mapStyle
-        let heatmapChanged = coordinator.lastShowHeatmap != showHeatmap
+        let heatmapChanged = coordinator.lastHeatmapMode != heatmapMode
         let trailsChanged = coordinator.lastTrailsLayer != trailsLayer
 
         if styleChanged {
@@ -71,12 +71,12 @@ struct RouteBuilderMapView: UIViewRepresentable {
         }
 
         if styleChanged || heatmapChanged || trailsChanged {
-            coordinator.lastShowHeatmap = showHeatmap
+            coordinator.lastHeatmapMode = heatmapMode
             coordinator.lastTrailsLayer = trailsLayer
             coordinator.rebuildOverlays(
                 on: mapView,
                 mapStyle: mapStyle,
-                showHeatmap: showHeatmap,
+                heatmapMode: heatmapMode,
                 trailsLayer: trailsLayer,
                 heatmapTracks: heatmapTracks,
                 polylineCoordinates: polylineCoordinates
@@ -113,7 +113,7 @@ struct RouteBuilderMapView: UIViewRepresentable {
 
         var didSetInitialRegion = false
         var lastMapStyle: ExploreMapStyle?
-        var lastShowHeatmap: Bool?
+        var lastHeatmapMode: ExploreHeatmapMode?
         var lastTrailsLayer: WaymarkedTrailsLayer?
         var lastPolylineSignature: String?
         var lastWaypointsSignature: String?
@@ -134,7 +134,7 @@ struct RouteBuilderMapView: UIViewRepresentable {
         func rebuildOverlays(
             on mapView: MKMapView,
             mapStyle: ExploreMapStyle,
-            showHeatmap: Bool,
+            heatmapMode: ExploreHeatmapMode,
             trailsLayer: WaymarkedTrailsLayer,
             heatmapTracks: [[CLLocationCoordinate2D]],
             polylineCoordinates: [CLLocationCoordinate2D]
@@ -154,7 +154,7 @@ struct RouteBuilderMapView: UIViewRepresentable {
                 mapView.addOverlay(base, level: .aboveLabels)
             }
 
-            if showHeatmap {
+            if heatmapMode.showsArea {
                 let area = AreaHeatmapOverlay()
                 areaHeatmapOverlay = area
                 mapView.addOverlay(area, level: overlayLevel)
@@ -171,7 +171,7 @@ struct RouteBuilderMapView: UIViewRepresentable {
                 mapView.addOverlay(trails, level: overlayLevel)
             }
 
-            if showHeatmap, !heatmapTracks.isEmpty {
+            if heatmapMode.showsPersonal, !heatmapTracks.isEmpty {
                 let overlay = MovementHeatmapOverlay(coordinateTracks: heatmapTracks)
                 heatmapOverlay = overlay
                 mapView.addOverlay(overlay, level: overlayLevel)

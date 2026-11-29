@@ -78,6 +78,18 @@ final class PlannedRouteStore {
         activeGuidedRoute = nil
     }
 
+    func clearAll() {
+        routes = []
+        activeGuidedRoute = nil
+        if FileManager.default.fileExists(atPath: storageURL.path) {
+            do {
+                try FileManager.default.removeItem(at: storageURL)
+            } catch {
+                Self.logger.error("Failed to remove planned routes file: \(error.localizedDescription)")
+            }
+        }
+    }
+
     private func load() {
         guard FileManager.default.fileExists(atPath: storageURL.path) else { return }
         do {

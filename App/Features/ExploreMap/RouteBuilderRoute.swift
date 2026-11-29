@@ -25,6 +25,7 @@ struct RouteBuilderRoute: RouteProtocol {
     let initialCenter: PlannedRoute.Coordinate?
     let heatmapTracks: [[PlannedRoute.Coordinate]]
     var initialMapStyle: ExploreMapStyle = .standard
+    var initialHeatmapMode: ExploreHeatmapMode = .personal
     var initialPalette: HeatmapPalette = .fire
     var initialTrailsLayer: WaymarkedTrailsLayer = .none
 
@@ -33,6 +34,7 @@ struct RouteBuilderRoute: RouteProtocol {
             initialCenter: initialCenter?.clCoordinate,
             heatmapTracks: heatmapTracks.map { $0.map(\.clCoordinate) },
             initialMapStyle: initialMapStyle,
+            initialHeatmapMode: initialHeatmapMode,
             initialPalette: initialPalette,
             initialTrailsLayer: initialTrailsLayer
         )

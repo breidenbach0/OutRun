@@ -19,21 +19,51 @@
 import Foundation
 import MapKit
 
-final class CustomURLTileOverlay: MKTileOverlay, @unchecked Sendable {
+enum ExternalTileCache {
+    private static let cacheDirectoryURL: URL = {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("OutRunExternalTiles", isDirectory: true)
+    }()
 
-    private let subdomains: [String]
-    private let cache: NSCache<NSString, NSData> = {
+    static let urlCache: URLCache = URLCache(
+        memoryCapacity: 80 * 1024 * 1024,
+        diskCapacity: 250 * 1024 * 1024,
+        directory: cacheDirectoryURL
+    )
+
+    static var diskUsage: Int {
+        urlCache.currentDiskUsage
+    }
+
+    static func clear() {
+        urlCache.removeAllCachedResponses()
+        CustomURLTileOverlay.clearMemoryCache()
+        AreaHeatmapOverlay.clearMemoryCaches()
+    }
+}
+
+private final class CustomTileMemoryCache: @unchecked Sendable {
+    let cache: NSCache<NSString, NSData> = {
         let cache = NSCache<NSString, NSData>()
         cache.countLimit = 450
         return cache
     }()
+}
+
+final class CustomURLTileOverlay: MKTileOverlay, @unchecked Sendable {
+
+    private static let sharedCache = CustomTileMemoryCache()
+
+    static func clearMemoryCache() {
+        sharedCache.cache.removeAllObjects()
+    }
+
+    private let subdomains: [String]
 
     private let session: URLSession = {
         let config = URLSessionConfiguration.default
-        config.urlCache = URLCache(
-            memoryCapacity: 80 * 1024 * 1024,
-            diskCapacity: 250 * 1024 * 1024
-        )
+        config.urlCache = ExternalTileCache.urlCache
         config.requestCachePolicy = .returnCacheDataElseLoad
         config.httpMaximumConnectionsPerHost = 6
         config.timeoutIntervalForRequest = 12
@@ -73,6 +103,7 @@ final class CustomURLTileOverlay: MKTileOverlay, @unchecked Sendable {
 
     override func loadTile(at path: MKTileOverlayPath, result: @escaping (Data?, (any Error)?) -> Void) {
         let cacheKey = "\(urlTemplate ?? "")/\(path.z)/\(path.x)/\(path.y)" as NSString
+        let cache = Self.sharedCache.cache
         if let cached = cache.object(forKey: cacheKey) {
             result(cached as Data, nil)
             return
@@ -81,7 +112,6 @@ final class CustomURLTileOverlay: MKTileOverlay, @unchecked Sendable {
         let callback = TileCallbackBox(result)
         let tileURL = url(forTilePath: path)
         let session = self.session
-        let cache = self.cache
 
         Task.detached(priority: .userInitiated) {
             do {

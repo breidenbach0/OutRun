@@ -327,6 +327,7 @@ struct ExploreMapScene: View {
             initialCenter: center,
             heatmapTracks: tracks,
             initialMapStyle: mapStyle,
+            initialHeatmapMode: heatmapSettings.mode,
             initialPalette: heatmapSettings.palette,
             initialTrailsLayer: heatmapSettings.trailsOverlay
         ))

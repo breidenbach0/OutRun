@@ -5772,37 +5772,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffentliche OSM-GPS-Spuren fassen alle Aktivitäten zusammen. Nutze „Markierte Routen“ für sportartspezifische Wege oder „Meine Tracks“ zum Filtern deiner Workouts."
+            "value" : "„Meine Tracks“ wird zu 100 % lokal auf deinem Gerät berechnet. Wenn du „Umgebung (OSM)“, „Markierte Routen“ oder OSM-Wanderkarten aktivierst, werden öffentliche Kartenkacheln von externen Community-Servern geladen (dabei werden deine IP-Adresse und der betrachtete Kartenausschnitt übertragen; deine Workouts verlassen dein Gerät nie)."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Public OSM GPS traces aggregate all public movement in the area. Use Marked Trails below for sport-specific trails, or My Tracks to filter your own workouts by activity and date."
+            "value" : "My Tracks is computed 100% on your device. Enabling Area Movement (OSM), Marked Trails, or OSM trail maps downloads public map tiles from external community servers, which receive your IP address and requested map region. Your workouts are never uploaded."
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Public OSM GPS traces aggregate all public movement in the area. Use Marked Trails below for sport-specific trails, or My Tracks to filter your own workouts by activity and date."
+            "value" : "My Tracks is computed 100% on your device. Enabling Area Movement (OSM), Marked Trails, or OSM trail maps downloads public map tiles from external community servers, which receive your IP address and requested map region. Your workouts are never uploaded."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las trazas GPS públicas de OSM agrupan todo el movimiento de la zona. Usa Rutas señalizadas abajo para senderos por deporte o Mis rutas para filtrar tus entrenamientos."
+            "value" : "«Mis rutas» se calcula al 100 % en tu dispositivo. Al activar «Movimiento de la zona (OSM)», «Rutas señalizadas» o mapas de senderos OSM se descargan teselas públicas de servidores comunitarios externos (que reciben tu dirección IP y la zona del mapa solicitada; tus entrenamientos nunca se suben)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les traces GPS publiques OSM regroupent tous les déplacements de la zone. Utilisez Sentiers balisés pour des parcours par sport ou Mes traces pour filtrer vos séances."
+            "value" : "« Mes traces » est calculé à 100 % sur votre appareil. L’activation de « Activité locale (OSM) », des « Sentiers balisés » ou des cartes OSM télécharge des tuiles publiques depuis des serveurs communautaires externes (qui reçoivent votre adresse IP et la zone affichée ; vos séances ne sont jamais envoyées)."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Openbare OSM-GPS-tracks bundelen alle beweging in de buurt. Gebruik Gemarkeerde routes voor sportspecifieke paden of Mijn tracks om je eigen trainingen te filteren."
+            "value" : "‘Mijn tracks’ wordt 100% lokaal op je apparaat berekend. Als je ‘Omgeving (OSM)’, ‘Gemarkeerde routes’ of OSM-wandelkaarten inschakelt, worden openbare kaarttegels van externe communityservers gedownload (die je IP-adres en de opgevraagde kaartregio ontvangen; je trainingen worden nooit geüpload)."
           }
         }
       }

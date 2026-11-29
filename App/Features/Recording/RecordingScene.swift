@@ -24,7 +24,7 @@ import SwiftData
 import SwiftUI
 import TFRouting
 
-struct RecordingScene: View {
+struct RecordingScene<TopCenterContent: View>: View {
     
     @Environment(\.self) private var environment
     @Environment(\.dismiss) private var dismiss
@@ -43,6 +43,7 @@ struct RecordingScene: View {
     @AppStorage("recording_map_style") private var mapStyleRawValue: String = ExploreMapStyle.standard.rawValue
 
     private let isEmbeddedInTab: Bool
+    private let topCenterContent: () -> TopCenterContent
 
     private var mapStyle: ExploreMapStyle {
         ExploreMapStyle(rawValue: mapStyleRawValue) ?? .standard
@@ -55,12 +56,21 @@ struct RecordingScene: View {
         )
     }
 
-    private static let reviewRequestWorkoutThreshold = 3
+    private let reviewRequestWorkoutThreshold = 3
     
     private let padding: Spacing = if #available(iOS 26.0, *) { .large } else { .regular }
 
-    init(isEmbeddedInTab: Bool = false) {
+    init(
+        isEmbeddedInTab: Bool = false,
+        @ViewBuilder topCenterContent: @escaping () -> TopCenterContent
+    ) {
         self.isEmbeddedInTab = isEmbeddedInTab
+        self.topCenterContent = topCenterContent
+    }
+
+    init(isEmbeddedInTab: Bool = false) where TopCenterContent == EmptyView {
+        self.isEmbeddedInTab = isEmbeddedInTab
+        self.topCenterContent = { EmptyView() }
     }
     
     private var errorIsPresented: Binding<Bool> {
@@ -102,16 +112,32 @@ struct RecordingScene: View {
     
     var body: some View {
         @Bindable var recorder = recorder
-        RecordingMapView(
-            keepUserCentered: $keepUserCentered,
-            route: recorder.route,
-            guidedRoute: routeStore?.activeGuidedRoute?.coordinates ?? [],
-            mapStyle: mapStyle
-        )
-        .toolbar(content: toolbarContent)
-        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+        Group {
+            if isEmbeddedInTab {
+                RecordingMapView(
+                    keepUserCentered: $keepUserCentered,
+                    route: recorder.route,
+                    guidedRoute: routeStore?.activeGuidedRoute?.coordinates ?? [],
+                    mapStyle: mapStyle
+                )
+                .ignoresSafeArea()
+                .toolbar(.hidden, for: .navigationBar)
+            } else {
+                RecordingMapView(
+                    keepUserCentered: $keepUserCentered,
+                    route: recorder.route,
+                    guidedRoute: routeStore?.activeGuidedRoute?.coordinates ?? [],
+                    mapStyle: mapStyle
+                )
+                .toolbar(content: toolbarContent)
+                .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            }
+        }
         .overlay(alignment: .top) {
             VStack(spacing: .small) {
+                if isEmbeddedInTab {
+                    embeddedTopBar
+                }
                 guidedRouteBanner
                 finishedWorkoutCard()
             }
@@ -132,6 +158,80 @@ struct RecordingScene: View {
         .alert(error?.localizedDescription ?? .init(localized: "error"), isPresented: errorIsPresented) {
             Button("ok") {}
         }
+    }
+
+    @ViewBuilder
+    private var embeddedTopBar: some View {
+        HStack(spacing: .small) {
+            if recorder.status.isCollectingData {
+                Menu {
+                    Button("recording_end", systemImage: "stop.fill") {
+                        errorHandledAsyncAction {
+                            try await endRecording()
+                        }
+                    }
+                    Button("discard", systemImage: "trash", role: .destructive) {
+                        errorHandledAsyncAction {
+                            _ = try await recorder.discardRecording()
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 40, height: 40)
+                }
+                .compatibleRegularGlassEffect(in: .circle)
+                .accessibilityLabel("options")
+            } else {
+                Color.clear
+                    .frame(width: 40, height: 40)
+            }
+
+            Spacer(minLength: 0)
+
+            topCenterContent()
+                .padding(3)
+                .compatibleRegularGlassEffect(in: .capsule)
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 0) {
+                if !keepUserCentered {
+                    Button {
+                        withAnimation {
+                            keepUserCentered = true
+                        }
+                    } label: {
+                        Image(systemName: "location.fill.viewfinder")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .frame(width: 40, height: 40)
+                    }
+                    .accessibilityLabel("center")
+
+                    Divider()
+                        .frame(height: 20)
+                }
+
+                Menu {
+                    Picker("workout_map_style", selection: mapStyleBinding) {
+                        ForEach(ExploreMapStyle.allCases) { style in
+                            Label(style.titleKey, systemImage: style.systemImage).tag(style)
+                        }
+                    }
+                } label: {
+                    Image(systemName: mapStyle.systemImage)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 40, height: 40)
+                }
+                .accessibilityLabel("workout_map_style")
+            }
+            .compatibleRegularGlassEffect(in: .capsule)
+        }
+        .padding(.horizontal, .regular)
+        .padding(.top, .small)
     }
 
     @ViewBuilder
@@ -405,7 +505,7 @@ struct RecordingScene: View {
 #if !RELEASE
         userPreferences.registerCompletedWorkout(nativeWorkoutCount: count)
 #endif
-        guard count > Self.reviewRequestWorkoutThreshold else { return }
+        guard count > reviewRequestWorkoutThreshold else { return }
         requestReview()
     }
     
@@ -444,7 +544,6 @@ private struct RecordingBottomCardModifier<CardContent: View>: ViewModifier {
     func body(content: Content) -> some View {
         if isEmbeddedInTab {
             content
-                .ignoresSafeArea()
                 .overlay(alignment: .bottom) {
                     cardContent()
                 }

@@ -23,26 +23,35 @@ import Foundation
 import MapKit
 import UIKit
 
+private final class AreaHeatmapMemoryCaches: @unchecked Sendable {
+    let densityCache: NSCache<NSString, NSData> = {
+        let cache = NSCache<NSString, NSData>()
+        cache.countLimit = 600
+        return cache
+    }()
+
+    let imageCache: NSCache<NSString, CGImage> = {
+        let cache = NSCache<NSString, CGImage>()
+        cache.countLimit = 400
+        return cache
+    }()
+}
+
 final class AreaHeatmapOverlay: NSObject, MKOverlay, @unchecked Sendable {
 
     static let tileDimension = 256
     static let minZoom = 2
     static let maxZoom = 15
 
+    private static let sharedCaches = AreaHeatmapMemoryCaches()
+
+    static func clearMemoryCaches() {
+        sharedCaches.densityCache.removeAllObjects()
+        sharedCaches.imageCache.removeAllObjects()
+    }
+
     let coordinate = CLLocationCoordinate2D(latitude: 0, longitude: 0)
     let boundingMapRect = MKMapRect.world
-
-    private let densityCache: NSCache<NSString, NSData> = {
-        let cache = NSCache<NSString, NSData>()
-        cache.countLimit = 600
-        return cache
-    }()
-
-    private let imageCache: NSCache<NSString, CGImage> = {
-        let cache = NSCache<NSString, CGImage>()
-        cache.countLimit = 400
-        return cache
-    }()
 
     private let stateLock = NSLock()
     private var inFlightKeys: Set<String> = []
@@ -50,10 +59,7 @@ final class AreaHeatmapOverlay: NSObject, MKOverlay, @unchecked Sendable {
 
     private let session: URLSession = {
         let config = URLSessionConfiguration.default
-        config.urlCache = URLCache(
-            memoryCapacity: 60 * 1024 * 1024,
-            diskCapacity: 200 * 1024 * 1024
-        )
+        config.urlCache = ExternalTileCache.urlCache
         config.requestCachePolicy = .returnCacheDataElseLoad
         config.httpMaximumConnectionsPerHost = 6
         config.timeoutIntervalForRequest = 12
@@ -70,16 +76,16 @@ final class AreaHeatmapOverlay: NSObject, MKOverlay, @unchecked Sendable {
     func cachedTile(z: Int, x: Int, y: Int, palette: HeatmapPalette) -> CachedTileResult {
         let tileKey = "\(z)/\(x)/\(y)"
         let imageKey = "\(palette.rawValue)/\(tileKey)" as NSString
-        if let cgImage = imageCache.object(forKey: imageKey) {
+        if let cgImage = Self.sharedCaches.imageCache.object(forKey: imageKey) {
             return .image(cgImage)
         }
 
-        if let densityData = densityCache.object(forKey: tileKey as NSString) as Data? {
+        if let densityData = Self.sharedCaches.densityCache.object(forKey: tileKey as NSString) as Data? {
             if densityData.isEmpty {
                 return .empty
             }
             if let cgImage = Self.buildTileCGImage(densityData: densityData, palette: palette) {
-                imageCache.setObject(cgImage, forKey: imageKey)
+                Self.sharedCaches.imageCache.setObject(cgImage, forKey: imageKey)
                 return .image(cgImage)
             }
             return .empty
@@ -107,7 +113,7 @@ final class AreaHeatmapOverlay: NSObject, MKOverlay, @unchecked Sendable {
 
         let tileRect = Self.mapRect(forTileX: x, y: y, z: z)
         let session = self.session
-        let densityCache = self.densityCache
+        let densityCache = Self.sharedCaches.densityCache
 
         Task.detached(priority: .userInitiated) { [weak self] in
             defer {
