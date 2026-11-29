@@ -33,7 +33,8 @@ struct WorkoutLiveActivityPaceText: View {
     }
 
     private var showsSpeed: Bool {
-        context.state.type == .cycling || context.state.type == .skating
+        let mode = userPreferences?.liveSpeedDisplayMode ?? .automatic
+        return mode.showsSpeed(for: context.state.type)
     }
 
     var body: some View {
