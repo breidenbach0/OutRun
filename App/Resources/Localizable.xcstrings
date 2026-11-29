@@ -7187,6 +7187,86 @@
         }
       }
     },
+    "recording_settings_speed_display_mode" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschwindigkeitsformat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed Format"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed Format"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato de velocidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format de vitesse"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snelheidsformaat"
+          }
+        }
+      }
+    },
+    "recording_settings_speed_display_mode_description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle aus, ob während der Aufzeichnung die Pace, die Geschwindigkeit in deiner gewählten Einheit oder automatisch je nach Trainingsart angezeigt wird."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose whether live recording shows pace, speed in your chosen speed unit, or selects automatically based on the workout type."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose whether live recording shows pace, speed in your chosen speed unit, or selects automatically based on the workout type."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige si durante la grabación se muestra el ritmo, la velocidad en la unidad elegida o si se selecciona automáticamente según el tipo de entrenamiento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez si l’enregistrement en direct affiche l’allure, la vitesse dans votre unité de vitesse ou sélectionne automatiquement selon le type d’entraînement."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies of tijdens het opnemen het tempo, de snelheid in je gekozen eenheid of automatisch op basis van het type training wordt weergegeven."
+          }
+        }
+      }
+    },
     "recording_start_short" : {
       "comment" : "Button label to start a workout recording session.",
       "localizations" : {

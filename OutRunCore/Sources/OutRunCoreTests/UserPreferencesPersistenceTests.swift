@@ -33,12 +33,38 @@ struct UserPreferencesPersistenceTests {
 
         userPreferences.pauseAutomatically = false
         userPreferences.distanceUnit = .miles
+        userPreferences.liveSpeedDisplayMode = .speed
         let expectedPreferences = userPreferences.preferences
 
         let persistedUser = try await waitForPersistedUser(in: database) { $0.preferences == expectedPreferences }
         let persistedPreferences = UserPreferences(preferences: persistedUser.preferences)
         #expect(persistedPreferences.pauseAutomatically == false)
         #expect(persistedPreferences.distanceUnit == .miles)
+        #expect(persistedPreferences.liveSpeedDisplayMode == .speed)
+
+        userPreferences.liveSpeedDisplayMode = .pace
+        let pacePreferences = userPreferences.preferences
+        let persistedPaceUser = try await waitForPersistedUser(in: database) { $0.preferences == pacePreferences }
+        #expect(UserPreferences(preferences: persistedPaceUser.preferences).liveSpeedDisplayMode == .pace)
+
+        userPreferences.liveSpeedDisplayMode = .automatic
+        let automaticPreferences = userPreferences.preferences
+        let persistedAutomaticUser = try await waitForPersistedUser(in: database) { $0.preferences == automaticPreferences }
+        #expect(UserPreferences(preferences: persistedAutomaticUser.preferences).liveSpeedDisplayMode == .automatic)
+    }
+
+    @Test("Live Speed Display Mode Resolution")
+    func liveSpeedDisplayModeResolution() {
+        #expect(LiveSpeedDisplayMode.automatic.showsSpeed(for: .running) == false)
+        #expect(LiveSpeedDisplayMode.automatic.showsSpeed(for: .walking) == false)
+        #expect(LiveSpeedDisplayMode.automatic.showsSpeed(for: .hiking) == false)
+        #expect(LiveSpeedDisplayMode.automatic.showsSpeed(for: .cycling) == true)
+        #expect(LiveSpeedDisplayMode.automatic.showsSpeed(for: .skating) == true)
+
+        for workoutType in WorkoutType.allCases {
+            #expect(LiveSpeedDisplayMode.speed.showsSpeed(for: workoutType) == true)
+            #expect(LiveSpeedDisplayMode.pace.showsSpeed(for: workoutType) == false)
+        }
     }
 
     // MARK: Helper Methods

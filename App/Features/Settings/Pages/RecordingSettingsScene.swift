@@ -69,6 +69,16 @@ struct RecordingSettingsScene: View {
                 Text("recording_settings_gps_accuracy")
             }
 
+            descriptiveSetting(description: "recording_settings_speed_display_mode_description") {
+                Picker(selection: $userPreferences.liveSpeedDisplayMode) {
+                    ForEach(LiveSpeedDisplayMode.allCases, id: \.self) { mode in
+                        Text(verbatim: mode.description).tag(mode)
+                    }
+                } label: {
+                    Text("recording_settings_speed_display_mode")
+                }
+            }
+
             descriptiveSetting(description: "recording_settings_rolling_speed_description") {
                 Toggle("recording_settings_rolling_speed", isOn: $userPreferences.calculateRollingSpeed)
             }
