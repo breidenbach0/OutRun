@@ -37,6 +37,8 @@ struct ExploreMapScene: View {
     @State private var mapCenterCoordinate: CLLocationCoordinate2D?
     @State private var cameraCommand: ExploreMapCameraCommand?
     @State private var showHeatmapFilters: Bool = false
+    @State private var showGPSTracksList: Bool = false
+    @State private var focusedTrackID: String?
 
     @State private var allPersonalTracks: [PersonalTrack] = []
     @State private var recordedRouteItems: [NearbyRouteItem] = []
@@ -48,6 +50,11 @@ struct ExploreMapScene: View {
     }
 
     private var filteredPersonalTracks: [[CLLocationCoordinate2D]] {
+        if let focusedTrackID {
+            return allPersonalTracks
+                .filter { $0.routeItemID == focusedTrackID }
+                .map(\.coordinates)
+        }
         let cutoff = heatmapSettings.personalTimeRange.cutoffDate
         return allPersonalTracks.compactMap { track in
             if let requiredType = heatmapSettings.personalWorkoutType, track.workoutType != requiredType {
@@ -63,6 +70,7 @@ struct ExploreMapScene: View {
     private var filteredTracksSignature: Int {
         var hasher = Hasher()
         hasher.combine(workoutsSignature)
+        hasher.combine(focusedTrackID)
         hasher.combine(heatmapSettings.personalWorkoutType?.rawValue)
         hasher.combine(heatmapSettings.personalTimeRange)
         return hasher.finalize()
@@ -138,9 +146,7 @@ struct ExploreMapScene: View {
         )
         .ignoresSafeArea()
         .overlay(alignment: .topLeading) {
-            if heatmapSettings.mode.isEnabled || heatmapSettings.trailsOverlay != .none {
-                heatmapStatusPill
-            }
+            gpsTracksPill
         }
         .overlay(alignment: .topTrailing) {
             topRightControls
@@ -173,8 +179,26 @@ struct ExploreMapScene: View {
         .sheet(isPresented: $showHeatmapFilters) {
             HeatmapFilterSheet(
                 settings: $heatmapSettings,
-                mapStyle: $mapStyle,
                 personalTrackCount: filteredPersonalTracks.count
+            )
+        }
+        .sheet(isPresented: $showGPSTracksList) {
+            GPSTracksListSheet(
+                tracks: recordedRouteItems,
+                focusedTrackID: focusedTrackID,
+                onSelectAll: {
+                    focusedTrackID = nil
+                    if !heatmapSettings.mode.showsPersonal {
+                        heatmapSettings.mode = .personal
+                    }
+                },
+                onSelectTrack: { item in
+                    focusedTrackID = item.id
+                    heatmapSettings.mode = .personal
+                    if !item.storedCoordinates.isEmpty {
+                        cameraCommand = ExploreMapCameraCommand(action: .fitCoordinates(item.storedCoordinates))
+                    }
+                }
             )
         }
         .task(id: workoutsSignature) {
@@ -198,41 +222,42 @@ struct ExploreMapScene: View {
     }
 
     @ViewBuilder
-    private var heatmapStatusPill: some View {
-        Button {
-            showHeatmapFilters = true
-        } label: {
-            HStack(spacing: 6) {
-                if heatmapSettings.mode.isEnabled {
-                    Image(systemName: heatmapSettings.mode.systemImage)
+    private var gpsTracksPill: some View {
+        HStack(spacing: 6) {
+            Button {
+                showGPSTracksList = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: focusedTrackID != nil ? "figure.run" : "flame.fill")
                         .foregroundStyle(.orange)
-                    switch heatmapSettings.mode {
-                    case .area:
-                        Text("map_heatmap_area_badge")
-                    case .personal:
-                        if filteredPersonalTracks.isEmpty {
-                            Text("map_heatmap_empty_notice")
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Text("map_heatmap_tracks_count_\(filteredPersonalTracks.count)")
-                        }
-                    case .combined:
-                        Text("map_heatmap_combined_count_\(filteredPersonalTracks.count)")
-                    case .off:
-                        EmptyView()
+                    if let focusedTrackID,
+                       let focusedTrack = recordedRouteItems.first(where: { $0.id == focusedTrackID }) {
+                        Text(focusedTrack.title)
+                            .lineLimit(1)
+                    } else if recordedRouteItems.isEmpty {
+                        Text("map_heatmap_empty_notice")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("map_gps_tracks_count_\(recordedRouteItems.count)")
                     }
-                } else if heatmapSettings.trailsOverlay != .none {
-                    Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
-                        .foregroundStyle(.green)
-                    Text(heatmapSettings.trailsOverlay.titleKey)
                 }
             }
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .compatibleRegularGlassEffect(in: .capsule)
+            .buttonStyle(.plain)
+
+            if focusedTrackID != nil {
+                Button {
+                    focusedTrackID = nil
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
         }
-        .buttonStyle(.plain)
+        .font(.caption.weight(.semibold))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .compatibleRegularGlassEffect(in: .capsule)
         .padding(.leading, .regular)
         .padding(.top, .small)
     }
@@ -315,14 +340,15 @@ struct ExploreMapScene: View {
             let sorted = workout.route.sorted { $0.timestamp < $1.timestamp }
             guard sorted.count > 1 else { continue }
             let coords = sorted.map(\.coordinate)
-            tracks.append(PersonalTrack(workoutType: workout.type, date: workout.startDate, coordinates: coords))
+            let routeItemID = "workout-\(workout.id.uuidString)"
+            tracks.append(PersonalTrack(routeItemID: routeItemID, workoutType: workout.type, date: workout.startDate, coordinates: coords))
 
             let title = workout.name?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
                 ? workout.name!
                 : "\(workout.type.description) · \(workout.startDate.formatted(date: .abbreviated, time: .omitted))"
 
             items.append(NearbyRouteItem(
-                id: "workout-\(workout.id.uuidString)",
+                id: routeItemID,
                 source: .workout(workout.id),
                 title: title,
                 workoutType: workout.type,
@@ -337,6 +363,7 @@ struct ExploreMapScene: View {
     }
 
     private struct PersonalTrack {
+        let routeItemID: String
         let workoutType: WorkoutType
         let date: Date
         let coordinates: [CLLocationCoordinate2D]

@@ -24,17 +24,15 @@ struct HeatmapFilterSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @Binding var settings: HeatmapFilterSettings
-    @Binding var mapStyle: ExploreMapStyle
     let personalTrackCount: Int
 
     var body: some View {
         NavigationStack {
             Form {
-                mapTypeSection
                 heatmapSection
                 trailsOverlaySection
             }
-            .navigationTitle("map_layers_title")
+            .navigationTitle("map_heatmap_section")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -44,42 +42,6 @@ struct HeatmapFilterSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-    }
-
-    @ViewBuilder
-    private var mapTypeSection: some View {
-        Section {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(ExploreMapStyle.allCases) { style in
-                        let isSelected = mapStyle == style
-                        Button {
-                            mapStyle = style
-                        } label: {
-                            VStack(spacing: 6) {
-                                Image(systemName: style.systemImage)
-                                    .font(.title3.weight(.semibold))
-                                    .foregroundStyle(isSelected ? Color.white : Color.primary)
-                                    .frame(width: 48, height: 48)
-                                    .background(
-                                        isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary),
-                                        in: .rect(cornerRadius: 12)
-                                    )
-                                Text(style.titleKey)
-                                    .font(.caption.weight(isSelected ? .semibold : .regular))
-                                    .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
-                                    .lineLimit(1)
-                            }
-                            .frame(width: 84)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-        } header: {
-            Text("workout_map_style")
-        }
     }
 
     @ViewBuilder
