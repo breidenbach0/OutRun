@@ -34,15 +34,22 @@ struct RecordingScene: View {
     @Environment(WorkoutRecorder.self) private var recorder
     @Environment(UserPreferences.self) private var userPreferences
     @Environment(Router.self) private var router
+    @Environment(PlannedRouteStore.self) private var routeStore: PlannedRouteStore?
 
     @State private var keepUserCentered: Bool = true
     @State private var error: Error?
     @State private var permissionNoticeIsPresented: Bool = false
     @State private var finishedWorkoutID: Workout.ID?
 
+    private let isEmbeddedInTab: Bool
+
     private static let reviewRequestWorkoutThreshold = 3
     
     private let padding: Spacing = if #available(iOS 26.0, *) { .large } else { .regular }
+
+    init(isEmbeddedInTab: Bool = false) {
+        self.isEmbeddedInTab = isEmbeddedInTab
+    }
     
     private var errorIsPresented: Binding<Bool> {
         Binding {
@@ -85,6 +92,10 @@ struct RecordingScene: View {
         @Bindable var recorder = recorder
         WorkoutMap(keepUserCentered: $keepUserCentered) {
             UserAnnotation()
+            if let guidedRoute = routeStore?.activeGuidedRoute, !guidedRoute.coordinates.isEmpty {
+                MapPolyline(coordinates: guidedRoute.coordinates, contourStyle: .geodesic)
+                    .stroke(.blue.opacity(0.65), style: .init(lineWidth: 5, lineCap: .round, lineJoin: .round, dash: [8, 6]))
+            }
             if !recorder.route.isEmpty {
                 MapPolyline(coordinates: recorder.route, contourStyle: .geodesic)
                     .stroke(.accent.resolve(in: environment), style: .init(lineWidth: 6, lineCap: .round, lineJoin: .round))
@@ -92,9 +103,14 @@ struct RecordingScene: View {
         }
         .toolbar(content: toolbarContent)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-        .overlay(alignment: .top, content: finishedWorkoutCard)
+        .overlay(alignment: .top) {
+            VStack(spacing: .small) {
+                guidedRouteBanner
+                finishedWorkoutCard()
+            }
+        }
         .safeAreaInset(edge: .bottom, content: informationCard)
-        .ignoresBottomSafeAreaOnIOS26OrLater()
+        .modifier(ConditionalIgnoresBottomSafeAreaModifier(active: !isEmbeddedInTab))
         .overlay {
             if permissionNoticeIsPresented {
                 RecordingPermissionNotice(dismiss: dismissPermissionNotice)
@@ -109,6 +125,31 @@ struct RecordingScene: View {
         .presentationDragIndicator(recorder.status.isCollectingData ? .hidden : .visible)
         .alert(error?.localizedDescription ?? .init(localized: "error"), isPresented: errorIsPresented) {
             Button("ok") {}
+        }
+    }
+
+    @ViewBuilder
+    private var guidedRouteBanner: some View {
+        if let guidedRoute = routeStore?.activeGuidedRoute {
+            HStack(spacing: .small) {
+                Image(systemName: "point.bottomleft.forward.to.point.topright.scurvepath.fill")
+                    .foregroundStyle(.tint)
+                Text("training_following_route_\(guidedRoute.name)")
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Button("close", systemImage: "xmark.circle.fill") {
+                    routeStore?.clearGuidedRoute()
+                }
+                .labelStyle(.iconOnly)
+                .foregroundStyle(.secondary)
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, .regular)
+            .padding(.vertical, .small)
+            .compatibleRegularGlassEffect(in: .capsule)
+            .padding(.horizontal, .regular)
+            .padding(.top, .small)
         }
     }
 
@@ -213,7 +254,15 @@ struct RecordingScene: View {
         }
         .padding(.horizontal, .large)
         .padding(.vertical, verticalPadding)
-        .background { MapOverlayBackground() }
+        .background {
+            if isEmbeddedInTab {
+                MapOverlayBackground(shape: .rect(cornerRadius: .large))
+            } else {
+                MapOverlayBackground()
+            }
+        }
+        .padding(.horizontal, isEmbeddedInTab ? Spacing.small.rawValue : 0)
+        .padding(.bottom, isEmbeddedInTab ? Spacing.small.rawValue : 0)
     }
     
     @ToolbarContentBuilder
@@ -224,27 +273,49 @@ struct RecordingScene: View {
                     .labelStyle(.titleAndIcon)
             }
         }
-        ToolbarItem(placement: .cancellationAction) {
+        if isEmbeddedInTab {
             if recorder.status.isCollectingData {
-                Menu {
-                    Button("recording_minimize", systemImage: "arrow.down.right.and.arrow.up.left", action: dismiss.callAsFunction)
-                    Button("recording_end", systemImage: "stop.fill") {
-                        errorHandledAsyncAction {
-                            try await endRecording()
-                            dismiss()
+                ToolbarItem(placement: .cancellationAction) {
+                    Menu {
+                        Button("recording_end", systemImage: "stop.fill") {
+                            errorHandledAsyncAction {
+                                try await endRecording()
+                            }
                         }
-                    }
-                    Button("discard", systemImage: "trash", role: .destructive) {
-                        errorHandledAsyncAction {
-                            _ = try await recorder.discardRecording()
-                            dismiss()
+                        Button("discard", systemImage: "trash", role: .destructive) {
+                            errorHandledAsyncAction {
+                                _ = try await recorder.discardRecording()
+                            }
                         }
+                    } label: {
+                        Label("options", systemImage: "ellipsis.circle")
+                            .labelStyle(.iconOnly)
                     }
-                } label: {
+                }
+            }
+        } else {
+            ToolbarItem(placement: .cancellationAction) {
+                if recorder.status.isCollectingData {
+                    Menu {
+                        Button("recording_minimize", systemImage: "arrow.down.right.and.arrow.up.left", action: dismiss.callAsFunction)
+                        Button("recording_end", systemImage: "stop.fill") {
+                            errorHandledAsyncAction {
+                                try await endRecording()
+                                dismiss()
+                            }
+                        }
+                        Button("discard", systemImage: "trash", role: .destructive) {
+                            errorHandledAsyncAction {
+                                _ = try await recorder.discardRecording()
+                                dismiss()
+                            }
+                        }
+                    } label: {
+                        closeButton
+                    }
+                } else {
                     closeButton
                 }
-            } else {
-                closeButton
             }
         }
     }
@@ -347,5 +418,17 @@ struct RecordingScene: View {
     private func dismissFinishedWorkoutNotice() {
         finishedWorkoutID = nil
         // SHOW RATING HERE?
+    }
+}
+
+private struct ConditionalIgnoresBottomSafeAreaModifier: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.ignoresBottomSafeAreaOnIOS26OrLater()
+        } else {
+            content
+        }
     }
 }

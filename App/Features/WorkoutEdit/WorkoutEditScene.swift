@@ -53,6 +53,7 @@ struct WorkoutEditScene: View {
     private let workout: (any WorkoutProtocol)?
     private let sortedRoute: [any WorkoutRouteDataSampleProtocol]
     private let addCloseButton: Bool
+    private let onSave: ((Workout.ID) -> Void)?
     private let originalPauses: [EditablePause]
     private let chartHeight: CGFloat = 180
     
@@ -184,8 +185,8 @@ struct WorkoutEditScene: View {
             pausesSection
             commentSection
         }
-        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .modifier(ConditionalNavigationTitleModifier(title: title, isActive: onSave == nil))
         .toolbar(content: toolbarContent)
         .closeToolbarItem(active: addCloseButton)
         .scrollDismissesKeyboard(.interactively)
@@ -374,9 +375,10 @@ struct WorkoutEditScene: View {
         }
     }
 
-    init(workout: (any WorkoutProtocol)?, addCloseButton: Bool = true) {
+    init(workout: (any WorkoutProtocol)?, addCloseButton: Bool = true, onSave: ((Workout.ID) -> Void)? = nil) {
         self.workout = workout
         self.addCloseButton = addCloseButton
+        self.onSave = onSave
         var lastWorkoutDescriptor = FetchDescriptor<Workout>(sortBy: [SortDescriptor(\.startDate, order: .reverse)])
         lastWorkoutDescriptor.fetchLimit = 1
         lastWorkoutDescriptor.propertiesToFetch = [\.rawType]
@@ -517,9 +519,26 @@ struct WorkoutEditScene: View {
                 }
             }
             try modelContext.save()
-            dismiss()
+            if let onSave {
+                onSave(tempWorkout.id)
+            } else {
+                dismiss()
+            }
         } catch {
             self.error = error
+        }
+    }
+
+    private struct ConditionalNavigationTitleModifier: ViewModifier {
+        let title: LocalizedStringKey
+        let isActive: Bool
+
+        func body(content: Content) -> some View {
+            if isActive {
+                content.navigationTitle(title)
+            } else {
+                content
+            }
         }
     }
 

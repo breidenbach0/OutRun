@@ -32,6 +32,7 @@ struct OutRun: App {
     @State private var backupService: BackupService
     @State private var liveActivityService: WorkoutLiveActivityService
     @State private var tipJarService: TipJarService
+    @State private var routeStore: PlannedRouteStore
     @State private var mainRouter: Router
     @State private var showLegacyMigrationView: Bool
     
@@ -62,6 +63,7 @@ struct OutRun: App {
             .environment(core.recorder)
             .environment(core.userPreferences)
             .environment(backupService)
+            .environment(routeStore)
             .workoutCardStyle(.list)
             .lifecycleLogging()
         }
@@ -83,7 +85,10 @@ struct OutRun: App {
         backupService = .init(core: core)
         liveActivityService = .init(core: core)
         tipJarService = .init()
-        mainRouter = .init(scope: MainRoutingScope())
+        routeStore = .init()
+        let router = Router(scope: MainRoutingScope())
+        router.route(MainTab.home)
+        mainRouter = router
         showLegacyMigrationView = LegacyMigrationHelper.isLegacyMigrationAppropriate
         if showLegacyMigrationView {
             Self.logger.notice("Presenting legacy migration.")

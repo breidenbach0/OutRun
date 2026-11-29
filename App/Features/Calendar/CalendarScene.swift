@@ -27,6 +27,7 @@ struct CalendarScene: View {
     @Environment(\.calendar) private var calendar
     @Environment(RouterNode.self) private var node
     @Query private var workouts: [Workout]
+    private let addCloseButton: Bool
     
     private var toolbarBackgroundVisibility: Visibility { if #available(iOS 26, *) { .automatic } else { .visible } }
     private var months: [CalendarMonth] {
@@ -71,8 +72,8 @@ struct CalendarScene: View {
                 weekdayHeaderBar.background()
             }
         }
-        .customBottomSafeAreaBar(content: CalendarLegend.init)
-        .closeToolbarItem()
+        .modifier(CalendarBottomLegendModifier(isModal: addCloseButton))
+        .closeToolbarItem(active: addCloseButton)
         .toolbarBackgroundVisibility(toolbarBackgroundVisibility, for: .navigationBar)
         .navigationTitle("calendar")
         .navigationBarTitleDisplayMode(.inline)
@@ -104,12 +105,31 @@ struct CalendarScene: View {
         return Array(symbols[offset...] + symbols[..<offset])
     }
     
-    init() {
+    init(addCloseButton: Bool = true) {
+        self.addCloseButton = addCloseButton
         var descriptor = FetchDescriptor<Workout>(
             predicate: #Predicate<Workout> { $0.endDate != nil },
             sortBy: [SortDescriptor(\.startDate, order: .forward)]
         )
         descriptor.propertiesToFetch = [\.startDate]
         _workouts = Query(descriptor)
+    }
+}
+
+private struct CalendarBottomLegendModifier: ViewModifier {
+    let isModal: Bool
+
+    func body(content: Content) -> some View {
+        if isModal {
+            content.customBottomSafeAreaBar(content: CalendarLegend.init)
+        } else {
+            content.safeAreaInset(edge: .bottom) {
+                CalendarLegend()
+                    .padding(.horizontal, .regular)
+                    .padding(.vertical, .small)
+                    .frame(maxWidth: .infinity)
+                    .background(.bar)
+            }
+        }
     }
 }
