@@ -235,4 +235,10 @@ public class UserPreferences {
         get { value(for: UserPreferenceKeys.pauseAutomatically, defaultValue: true) }
         set { setValue(newValue, for: UserPreferenceKeys.pauseAutomatically) }
     }
+
+    /// Controls whether live recording displays pace or speed (km/h, mph). The default value is ``LiveSpeedDisplayMode/automatic``.
+    public var liveSpeedDisplayMode: LiveSpeedDisplayMode {
+        get { value(for: UserPreferenceKeys.liveSpeedDisplayMode) ?? .automatic }
+        set { setValue(newValue == .automatic ? nil : newValue, for: UserPreferenceKeys.liveSpeedDisplayMode) }
+    }
 }
