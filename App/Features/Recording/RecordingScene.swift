@@ -40,8 +40,20 @@ struct RecordingScene: View {
     @State private var error: Error?
     @State private var permissionNoticeIsPresented: Bool = false
     @State private var finishedWorkoutID: Workout.ID?
+    @AppStorage("recording_map_style") private var mapStyleRawValue: String = ExploreMapStyle.standard.rawValue
 
     private let isEmbeddedInTab: Bool
+
+    private var mapStyle: ExploreMapStyle {
+        ExploreMapStyle(rawValue: mapStyleRawValue) ?? .standard
+    }
+
+    private var mapStyleBinding: Binding<ExploreMapStyle> {
+        Binding(
+            get: { mapStyle },
+            set: { mapStyleRawValue = $0.rawValue }
+        )
+    }
 
     private static let reviewRequestWorkoutThreshold = 3
     
@@ -90,17 +102,12 @@ struct RecordingScene: View {
     
     var body: some View {
         @Bindable var recorder = recorder
-        WorkoutMap(keepUserCentered: $keepUserCentered) {
-            UserAnnotation()
-            if let guidedRoute = routeStore?.activeGuidedRoute, !guidedRoute.coordinates.isEmpty {
-                MapPolyline(coordinates: guidedRoute.coordinates, contourStyle: .geodesic)
-                    .stroke(.blue.opacity(0.65), style: .init(lineWidth: 5, lineCap: .round, lineJoin: .round, dash: [8, 6]))
-            }
-            if !recorder.route.isEmpty {
-                MapPolyline(coordinates: recorder.route, contourStyle: .geodesic)
-                    .stroke(.accent.resolve(in: environment), style: .init(lineWidth: 6, lineCap: .round, lineJoin: .round))
-            }
-        }
+        RecordingMapView(
+            keepUserCentered: $keepUserCentered,
+            route: recorder.route,
+            guidedRoute: routeStore?.activeGuidedRoute?.coordinates ?? [],
+            mapStyle: mapStyle
+        )
         .toolbar(content: toolbarContent)
         .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         .overlay(alignment: .top) {
@@ -260,11 +267,17 @@ struct RecordingScene: View {
     
     @ToolbarContentBuilder
     private func toolbarContent() -> some ToolbarContent {
-        if !keepUserCentered {
-            ToolbarItem(placement: .primaryAction) {
-                keepUserCenteredButton
-                    .labelStyle(.titleAndIcon)
+        ToolbarItemGroup(placement: .primaryAction) {
+            if !keepUserCentered {
+                if isEmbeddedInTab {
+                    keepUserCenteredButton
+                        .labelStyle(.iconOnly)
+                } else {
+                    keepUserCenteredButton
+                        .labelStyle(.titleAndIcon)
+                }
             }
+            mapStyleMenu
         }
         if isEmbeddedInTab {
             if recorder.status.isCollectingData {
@@ -313,18 +326,28 @@ struct RecordingScene: View {
         }
     }
     
+    @ViewBuilder private var mapStyleMenu: some View {
+        Menu {
+            Picker("workout_map_style", selection: mapStyleBinding) {
+                ForEach(ExploreMapStyle.allCases) { style in
+                    Label(style.titleKey, systemImage: style.systemImage).tag(style)
+                }
+            }
+        } label: {
+            Label("workout_map_style", systemImage: mapStyle.systemImage)
+                .labelStyle(.iconOnly)
+                .tint(.primary)
+        }
+    }
+
     @ViewBuilder private var keepUserCenteredButton: some View {
         let button = Button {
             withAnimation {
                 keepUserCentered = true
             }
         } label: {
-            HStack {
-                Image(systemName: "location.fill.viewfinder")
-                Text("center")
-            }
-            .font(.headline)
-            .padding(.horizontal, .extraSmall)
+            Label("center", systemImage: "location.fill.viewfinder")
+                .font(.headline)
         }
         if #available(iOS 26.0, *) {
             button.tint(.primary)
