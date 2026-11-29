@@ -41,8 +41,16 @@ struct WorkoutLiveActivityMediumContent: View {
                     .multilineTextAlignment(.trailing)
             }
             .font(.headline)
-            WorkoutLiveActivityDistanceText(context: context)
-                .font(.title.weight(.bold))
+            HStack(alignment: .firstTextBaseline, spacing: spacing) {
+                WorkoutLiveActivityDistanceText(context: context)
+                    .font(.title.weight(.bold))
+                Spacer()
+                WorkoutLiveActivityPaceText(context: context)
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
         }
         .monospacedDigit()
         .padding(spacing * 2)

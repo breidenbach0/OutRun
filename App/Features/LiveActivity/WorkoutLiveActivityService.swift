@@ -77,6 +77,7 @@ final class WorkoutLiveActivityService {
             isPaused: recorder.status.isPaused,
             duration: recorder.duration,
             distance: recorder.distance,
+            speed: recorder.speed,
             preferences: preferences ?? [:]
         )
     }
