@@ -182,8 +182,9 @@ struct HomeScene: View {
                         ? "line.3.horizontal.decrease.circle"
                         : "line.3.horizontal.decrease.circle.fill"
                 )
+                .foregroundStyle(userPreferences.appTheme.accentColor)
             }
-            .tint(selectedWorkoutTypeFilter != nil ? userPreferences.appTheme.accentColor : .primary)
+            .tint(userPreferences.appTheme.accentColor)
         }
         ToolbarItem(placement: .topBarTrailing) {
             if healthSyncService?.userShouldBePromptedForAuth == true {
