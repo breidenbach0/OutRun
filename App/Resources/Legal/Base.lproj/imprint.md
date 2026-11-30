@@ -4,7 +4,7 @@ For the iOS App **PaceTrack**, hereinafter referred to as the "App".
 
 Last updated: 30.11.2026 (DD.MM.YYYY)
 
-**This English version is a translation provided for your convenience. Only the [German version](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/de.lproj/imprint.md) is authoritative and takes priority if the two differ. It is also shown in the App when you use the App in German.**
+**This English version is a translation provided for your convenience. Only the [German version](https://github.com/breidenbach0/PaceTrack/blob/main/App/Resources/Legal/de.lproj/imprint.md) is authoritative and takes priority if the two differ. It is also shown in the App when you use the App in German.**
 
 ---
 

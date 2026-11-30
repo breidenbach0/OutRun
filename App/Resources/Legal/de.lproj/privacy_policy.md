@@ -106,6 +106,6 @@ Für Anfragen zu Daten, die bei Apple liegen, zum Beispiel in Apple Health, wend
 
 ## 14. Änderungen dieser Datenschutzerklärung
 
-Der Anbieter kann diese Datenschutzerklärung von Zeit zu Zeit anpassen, zum Beispiel wenn sich Funktionen der App ändern. Die aktuelle Fassung ist in der App und auf [GitHub](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/de.lproj/privacy_policy.md) abrufbar, und das Datum oben gibt den Stand der letzten Überarbeitung an.
+Der Anbieter kann diese Datenschutzerklärung von Zeit zu Zeit anpassen, zum Beispiel wenn sich Funktionen der App ändern. Die aktuelle Fassung ist in der App und auf [GitHub](https://github.com/breidenbach0/PaceTrack/blob/main/App/Resources/Legal/de.lproj/privacy_policy.md) abrufbar, und das Datum oben gibt den Stand der letzten Überarbeitung an.
 
 Maßgeblich ist diese deutsche Fassung. Fassungen in anderen Sprachen sind Übersetzungen und dienen nur der Information.

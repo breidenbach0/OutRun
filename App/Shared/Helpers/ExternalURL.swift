@@ -23,5 +23,5 @@ enum ExternalURL {
 
     static let supportAddress = "support@agnoss.com"
     static let support = "mailto:" + supportAddress
-    static let repository = "https://github.com/breidenbach0/OutRun"
+    static let repository = "https://github.com/breidenbach0/PaceTrack"
 }

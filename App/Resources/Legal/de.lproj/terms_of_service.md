@@ -28,7 +28,7 @@ Mit der App kannst du Outdoor-Workouts mithilfe der Standort- und Bewegungssenso
 
 Der Anbieter räumt dir ein einfaches, nicht übertragbares Recht ein, die über den Apple App Store oder Apple TestFlight bezogene Kopie der App auf Apple-Produkten zu nutzen, die du besitzt oder über die du verfügst. Der Umfang richtet sich nach den Nutzungsregeln der [Bedingungen der Apple Mediendienste](https://www.apple.com/legal/internet-services/itunes/de/terms.html). Abweichend davon können auch andere mit dir verbundene Accounts über die Familienfreigabe, Volumenkäufe oder Nachlasskontakte auf die App zugreifen, sie beziehen und nutzen.
 
-Diese Bedingungen gelten für die App in der über den Apple App Store und Apple TestFlight bereitgestellten Form. Ihr Quellcode wird gesondert auf [GitHub](https://github.com/breidenbach0/OutRun) unter einer eigenen Lizenz veröffentlicht.
+Diese Bedingungen gelten für die App in der über den Apple App Store und Apple TestFlight bereitgestellten Form. Ihr Quellcode wird gesondert auf [GitHub](https://github.com/breidenbach0/PaceTrack) unter einer eigenen Lizenz veröffentlicht.
 
 Die App enthält Open-Source-Komponenten Dritter, für die deren eigene Lizenzbedingungen gelten. Sie sind in den Urheberrechtshinweisen in den Einstellungen der App aufgeführt.
 
@@ -55,7 +55,7 @@ Die App läuft auf deinem eigenen Gerät und enthält kein geteiltes Backend des
 
 ## § 7 Datenschutz
 
-Der Anbieter erhebt keine personenbezogenen Daten über deine Nutzung der App. Zum Anbieter gelangen können nur Nachrichten, die du ihm schickst, Informationen, die Apple bei einer Teilnahme am Betatest über TestFlight bereitstellt, sowie zusammengefasste, anonymisierte Analyse- und Absturzdaten, die Apple Entwicklern zur Verfügung stellen kann. Einzelheiten enthält die gesonderte Datenschutzerklärung, die in der App und auf [GitHub](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/de.lproj/privacy_policy.md) abrufbar ist.
+Der Anbieter erhebt keine personenbezogenen Daten über deine Nutzung der App. Zum Anbieter gelangen können nur Nachrichten, die du ihm schickst, Informationen, die Apple bei einer Teilnahme am Betatest über TestFlight bereitstellt, sowie zusammengefasste, anonymisierte Analyse- und Absturzdaten, die Apple Entwicklern zur Verfügung stellen kann. Einzelheiten enthält die gesonderte Datenschutzerklärung, die in der App und auf [GitHub](https://github.com/breidenbach0/PaceTrack/blob/main/App/Resources/Legal/de.lproj/privacy_policy.md) abrufbar ist.
 
 ## § 8 Mängel
 
@@ -88,7 +88,7 @@ Diese Bedingungen werden ausschließlich zwischen dir und dem Anbieter vereinbar
 
 ## § 11 Änderungen der App und dieser Bedingungen
 
-Der Anbieter kann die App jederzeit ändern, aktualisieren oder ganz oder teilweise einstellen. Er kann auch diese Bedingungen ändern; die aktuelle Fassung ist in der App und auf [GitHub](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/de.lproj/terms_of_service.md) abrufbar. Bei wesentlichen Änderungen bittet dich die App um deine Zustimmung zur neuen Fassung. Stimmst du nicht zu, kannst du die Nutzung beenden und die App löschen.
+Der Anbieter kann die App jederzeit ändern, aktualisieren oder ganz oder teilweise einstellen. Er kann auch diese Bedingungen ändern; die aktuelle Fassung ist in der App und auf [GitHub](https://github.com/breidenbach0/PaceTrack/blob/main/App/Resources/Legal/de.lproj/terms_of_service.md) abrufbar. Bei wesentlichen Änderungen bittet dich die App um deine Zustimmung zur neuen Fassung. Stimmst du nicht zu, kannst du die Nutzung beenden und die App löschen.
 
 ## § 12 Laufzeit und Beendigung
 

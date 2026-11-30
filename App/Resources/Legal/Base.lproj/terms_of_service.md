@@ -4,7 +4,7 @@ For the iOS App **PaceTrack**, hereinafter referred to as the "App".
 
 Last updated: 30.11.2026 (DD.MM.YYYY)
 
-**This English version is a translation provided for your convenience. Only the [German version](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/de.lproj/terms_of_service.md) is legally binding and takes priority if the two differ. It is also shown in the App when you use the App in German.**
+**This English version is a translation provided for your convenience. Only the [German version](https://github.com/breidenbach0/PaceTrack/blob/main/App/Resources/Legal/de.lproj/terms_of_service.md) is legally binding and takes priority if the two differ. It is also shown in the App when you use the App in German.**
 
 ---
 
@@ -30,7 +30,7 @@ The App lets you record outdoor workouts using your device's location and motion
 
 The provider grants you a non-exclusive, non-transferable license to use the copy of the App you obtain through the Apple App Store or Apple TestFlight on any Apple-branded products that you own or control, as permitted by the Usage Rules set forth in the [Apple Media Services Terms and Conditions](https://www.apple.com/legal/internet-services/itunes/), except that the App may also be accessed, acquired, and used by other accounts associated with you via Family Sharing, volume purchasing, or Legacy Contacts.
 
-These Terms apply to the App as distributed through the Apple App Store and Apple TestFlight. Its source code is published separately on [GitHub](https://github.com/breidenbach0/OutRun) under its own license.
+These Terms apply to the App as distributed through the Apple App Store and Apple TestFlight. Its source code is published separately on [GitHub](https://github.com/breidenbach0/PaceTrack) under its own license.
 
 The App includes third-party open-source components, which are licensed under their own terms. These are listed in the acknowledgements available through the App's settings.
 
@@ -57,7 +57,7 @@ The App runs on your own device and contains no shared provider backend. You agr
 
 ## 7. Privacy
 
-The provider collects no personal data about your use of the App. The only data that can reach the provider are messages you send to the provider, information Apple shares if you take part in beta testing through TestFlight, and the aggregated, anonymized analytics and crash information Apple may make available to developers. Full details are set out in the separate Privacy Policy available in the App and on [GitHub](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/Base.lproj/privacy_policy.md).
+The provider collects no personal data about your use of the App. The only data that can reach the provider are messages you send to the provider, information Apple shares if you take part in beta testing through TestFlight, and the aggregated, anonymized analytics and crash information Apple may make available to developers. Full details are set out in the separate Privacy Policy available in the App and on [GitHub](https://github.com/breidenbach0/PaceTrack/blob/main/App/Resources/Legal/Base.lproj/privacy_policy.md).
 
 ## 8. Disclaimer of warranties
 
@@ -90,7 +90,7 @@ These Terms are concluded between you and the provider only, and not with Apple 
 
 ## 11. Changes to the App and to these Terms
 
-The provider may modify, update, or discontinue the App, in whole or in part, at any time. The provider may also update these Terms; the current version is available in the App and on [GitHub](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/Base.lproj/terms_of_service.md). If the provider makes material changes, the App will ask you to accept the revised Terms. If you do not accept them, you can stop using the App and delete it.
+The provider may modify, update, or discontinue the App, in whole or in part, at any time. The provider may also update these Terms; the current version is available in the App and on [GitHub](https://github.com/breidenbach0/PaceTrack/blob/main/App/Resources/Legal/Base.lproj/terms_of_service.md). If the provider makes material changes, the App will ask you to accept the revised Terms. If you do not accept them, you can stop using the App and delete it.
 
 ## 12. Term and termination
 

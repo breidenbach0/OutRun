@@ -4,7 +4,7 @@ For the iOS App **PaceTrack**, hereinafter referred to as the "App".
 
 Last updated: 30.11.2026 (DD.MM.YYYY)
 
-**This English version is a translation provided for your convenience. Only the [German version](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/de.lproj/privacy_policy.md) is authoritative and takes priority if the two differ. It is also shown in the App when you use the App in German.**
+**This English version is a translation provided for your convenience. Only the [German version](https://github.com/breidenbach0/PaceTrack/blob/main/App/Resources/Legal/de.lproj/privacy_policy.md) is authoritative and takes priority if the two differ. It is also shown in the App when you use the App in German.**
 
 ---
 
@@ -108,6 +108,6 @@ For requests concerning data held by Apple, for example in Apple Health, please 
 
 ## 14. Changes to this policy
 
-The provider may update this Privacy Policy from time to time, for example when features of the App change. The current version is available in the App and on [GitHub](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/Base.lproj/privacy_policy.md), and the date at the top reflects the latest revision.
+The provider may update this Privacy Policy from time to time, for example when features of the App change. The current version is available in the App and on [GitHub](https://github.com/breidenbach0/PaceTrack/blob/main/App/Resources/Legal/Base.lproj/privacy_policy.md), and the date at the top reflects the latest revision.
 
 The German version of this Privacy Policy is authoritative. Versions in other languages are translations provided for information only.
