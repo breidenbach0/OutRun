@@ -1,24 +1,23 @@
 # Imprint
 
-For the iOS App **OutRun**, hereinafter referred to as the "App".
+For the iOS App **PaceTrack**, hereinafter referred to as the "App".
 
-Last updated: 30.10.2026 (DD.MM.YYYY)
+Last updated: 30.11.2026 (DD.MM.YYYY)
 
-**This English version is a translation provided for your convenience. Only the [German version](https://github.com/timfraedrich/OutRun/blob/main/App/Resources/Legal/de.lproj/imprint.md) is authoritative and takes priority if the two differ. It is also shown in the App when you use the App in German.**
+**This English version is a translation provided for your convenience. Only the [German version](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/de.lproj/imprint.md) is authoritative and takes priority if the two differ. It is also shown in the App when you use the App in German.**
 
 ---
 
 ## Information according to § 5 DDG
 
-> **Tim Fraedrich**\
-> Bertolt-Brecht-Str. 10\
-> 14478 Potsdam\
+> **agnoss**\
+> Werkstr. 3\
+> 22844 Norderstedt\
 > Germany
 
 ## Contact
 
-> Email: [outrun@timfraedrich.me](mailto:outrun@timfraedrich.me)\
-> Phone: [+49 331 90060221](tel:+4933190060221)
+> Email: [support@agnoss.com](mailto:support@agnoss.com)
 
 ## Consumer dispute resolution
 

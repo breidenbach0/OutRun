@@ -1,10 +1,10 @@
 # Terms of Service & End User License Agreement
 
-For the iOS App **OutRun**, hereinafter referred to as the "App".
+For the iOS App **PaceTrack**, hereinafter referred to as the "App".
 
-Last updated: 04.11.2026 (DD.MM.YYYY)
+Last updated: 30.11.2026 (DD.MM.YYYY)
 
-**This English version is a translation provided for your convenience. Only the [German version](https://github.com/timfraedrich/OutRun/blob/main/App/Resources/Legal/de.lproj/terms_of_service.md) is legally binding and takes priority if the two differ. It is also shown in the App when you use the App in German.**
+**This English version is a translation provided for your convenience. Only the [German version](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/de.lproj/terms_of_service.md) is legally binding and takes priority if the two differ. It is also shown in the App when you use the App in German.**
 
 ---
 
@@ -12,12 +12,11 @@ Last updated: 04.11.2026 (DD.MM.YYYY)
 
 This App is provided by:
 
-> **Tim Fraedrich**\
-> Bertolt-Brecht-Str. 10\
-> 14478 Potsdam\
+> **agnoss**\
+> Werkstr. 3\
+> 22844 Norderstedt\
 > Germany\
-> Phone: [+49 331 90060221](tel:+4933190060221)\
-> Email: [outrun@timfraedrich.me](mailto:outrun@timfraedrich.me)
+> Email: [support@agnoss.com](mailto:support@agnoss.com)
 
 Please direct any questions, complaints, or claims regarding the App to the contact details above. Further information about the provider is available in the imprint in the App's settings.
 
@@ -25,40 +24,40 @@ These Terms of Service ("Terms") govern your use of the App, which is distribute
 
 ## 2. What the App does
 
-The App lets you record outdoor workouts using your device's location and motion sensors, view statistics about them, synchronize them with Apple Health, and import and export them as files. You can also export the App's diagnostic logs. The App does not provide any social, publishing, or content-sharing features, and there is no way to make your data visible to other users or to the provider within the App.
+The App lets you record outdoor workouts using your device's location and motion sensors, view statistics and heatmaps about them, plan routes, synchronize workouts with Apple Health, and import, export, and share workouts and routes as files. You can also export the App's diagnostic logs. The App does not operate any provider servers or social networks, and your recorded workouts are never automatically uploaded or made visible to other users or to the provider.
 
 ## 3. License to use the App
 
 The provider grants you a non-exclusive, non-transferable license to use the copy of the App you obtain through the Apple App Store or Apple TestFlight on any Apple-branded products that you own or control, as permitted by the Usage Rules set forth in the [Apple Media Services Terms and Conditions](https://www.apple.com/legal/internet-services/itunes/), except that the App may also be accessed, acquired, and used by other accounts associated with you via Family Sharing, volume purchasing, or Legacy Contacts.
 
-These Terms apply to the App as distributed through the Apple App Store and Apple TestFlight. Its source code is published separately on [GitHub](https://github.com/timfraedrich/OutRun) under its own license.
+These Terms apply to the App as distributed through the Apple App Store and Apple TestFlight. Its source code is published separately on [GitHub](https://github.com/breidenbach0/OutRun) under its own license.
 
 The App includes third-party open-source components, which are licensed under their own terms. These are listed in the acknowledgements available through the App's settings.
 
 ## 4. Health and safety
 
-The App is a tool for recording and reviewing your workouts. It is **not a medical device** and is not intended to diagnose, treat, or prevent any disease or medical condition.
+The App is a tool for recording and reviewing your workouts and planning routes. It is **not a medical device** and is not intended to diagnose, treat, or prevent any disease or medical condition.
 
 - **Estimated values.** Distances, speeds, altitudes, burned energy, and other values shown in the App are estimates based on sensor data and the information you provide. They can be inaccurate, for example due to poor GPS reception. Do not rely on them for medical decisions.
 - **Your health.** Consult a physician before starting a new exercise program, in particular if you have a medical condition. Stop exercising if you feel unwell.
-- **Your surroundings.** Pay attention to traffic and your surroundings while exercising, and do not interact with your device in situations where this could put you or others at risk.
+- **Your surroundings.** Pay attention to traffic and your surroundings while exercising, and do not interact with your device in situations where this could put you or others at risk. Verify planned or imported routes for safety and accessibility before following them outdoors.
 
 ## 5. Your data and backups
 
-The provider does not operate any server and does not collect, receive, store, or have access to the workouts and other information you record in the App.
+The provider does not operate any server and does not collect, receive, store, or have access to the workouts, routes, and other information you record or create in the App.
 
 - **On-device storage.** Your data is stored locally on your device. The App does not synchronize it through iCloud or any other online service.
 - **Apple Health.** If you enable the integration with Apple Health, your workouts are exchanged with Apple Health, which is handled by Apple under [Apple's Privacy Policy](https://www.apple.com/legal/privacy/), over which the provider has no control.
-- **Exports.** Files you export from the App, including backups and diagnostic logs, are not encrypted and can contain sensitive information. Once saved or shared, keeping them safe is your responsibility.
+- **Exports.** Files you export or share from the App, including workouts, routes, backups, and diagnostic logs, are not encrypted and can contain sensitive information. Once saved or shared, keeping them safe is your responsibility.
 - **Backups.** You are responsible for backing up your data, for example using the App's export feature. The provider is not responsible for any loss of data, including loss resulting from device failure, deletion of the App, or resetting the App, except as provided in section 9.
 
 ## 6. Acceptable use
 
-The App runs on your own device and contains no shared or online component. You agree that you will not use the App for any unlawful purpose and will not attempt to use it to interfere with, disrupt, or compromise the device or systems of any other person.
+The App runs on your own device and contains no shared provider backend. You agree that you will not use the App for any unlawful purpose and will not attempt to use it to interfere with, disrupt, or compromise the device or systems of any other person.
 
 ## 7. Privacy
 
-The provider collects no personal data about your use of the App. The only data that can reach the provider are messages you send to the provider, information Apple shares if you take part in beta testing through TestFlight, and the aggregated, anonymized analytics and crash information Apple may make available to developers. Full details are set out in the separate Privacy Policy available in the App and on [GitHub](https://github.com/timfraedrich/OutRun/blob/main/App/Resources/Legal/Base.lproj/privacy_policy.md).
+The provider collects no personal data about your use of the App. The only data that can reach the provider are messages you send to the provider, information Apple shares if you take part in beta testing through TestFlight, and the aggregated, anonymized analytics and crash information Apple may make available to developers. Full details are set out in the separate Privacy Policy available in the App and on [GitHub](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/Base.lproj/privacy_policy.md).
 
 ## 8. Disclaimer of warranties
 
@@ -91,7 +90,7 @@ These Terms are concluded between you and the provider only, and not with Apple 
 
 ## 11. Changes to the App and to these Terms
 
-The provider may modify, update, or discontinue the App, in whole or in part, at any time. The provider may also update these Terms; the current version is available in the App and on [GitHub](https://github.com/timfraedrich/OutRun/blob/main/App/Resources/Legal/Base.lproj/terms_of_service.md). If the provider makes material changes, the App will ask you to accept the revised Terms. If you do not accept them, you can stop using the App and delete it.
+The provider may modify, update, or discontinue the App, in whole or in part, at any time. The provider may also update these Terms; the current version is available in the App and on [GitHub](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/Base.lproj/terms_of_service.md). If the provider makes material changes, the App will ask you to accept the revised Terms. If you do not accept them, you can stop using the App and delete it.
 
 ## 12. Term and termination
 

@@ -117,7 +117,7 @@ struct RouteBuilderMapView: UIViewRepresentable {
         var lastTrailsLayer: WaymarkedTrailsLayer?
         var lastPolylineSignature: String?
         var lastWaypointsSignature: String?
-        var activePalette: HeatmapPalette = .fire
+        var activePalette: HeatmapPalette = .emerald
 
         var baseTileOverlay: CustomURLTileOverlay?
         var areaHeatmapOverlay: AreaHeatmapOverlay?
@@ -226,7 +226,7 @@ struct RouteBuilderMapView: UIViewRepresentable {
             }
             if let route = overlay as? BuilderRoutePolyline {
                 let renderer = MKPolylineRenderer(polyline: route)
-                renderer.strokeColor = UIColor(Color.accentColor)
+                renderer.strokeColor = activePalette.uiAccentColor
                 renderer.lineWidth = 5.5
                 renderer.lineCap = .round
                 renderer.lineJoin = .round
@@ -252,7 +252,7 @@ struct RouteBuilderMapView: UIViewRepresentable {
                 view.glyphImage = UIImage(systemName: "flag.checkered")
                 view.glyphText = nil
             } else {
-                view.markerTintColor = UIColor(Color.accentColor)
+                view.markerTintColor = activePalette.uiAccentColor
                 view.glyphImage = nil
                 view.glyphText = "\(waypoint.index + 1)"
             }

@@ -118,7 +118,8 @@ struct RecordingScene<TopCenterContent: View>: View {
                     keepUserCentered: $keepUserCentered,
                     route: recorder.route,
                     guidedRoute: routeStore?.activeGuidedRoute?.coordinates ?? [],
-                    mapStyle: mapStyle
+                    mapStyle: mapStyle,
+                    accentColor: userPreferences.appTheme.uiAccentColor
                 )
                 .ignoresSafeArea()
                 .toolbar(.hidden, for: .navigationBar)
@@ -127,7 +128,8 @@ struct RecordingScene<TopCenterContent: View>: View {
                     keepUserCentered: $keepUserCentered,
                     route: recorder.route,
                     guidedRoute: routeStore?.activeGuidedRoute?.coordinates ?? [],
-                    mapStyle: mapStyle
+                    mapStyle: mapStyle,
+                    accentColor: userPreferences.appTheme.uiAccentColor
                 )
                 .toolbar(content: toolbarContent)
                 .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
@@ -502,9 +504,6 @@ struct RecordingScene<TopCenterContent: View>: View {
             finishedWorkoutID = workoutID
         }
         guard let count = try? modelContext.nativeWorkoutCount() else { return }
-#if !RELEASE
-        userPreferences.registerCompletedWorkout(nativeWorkoutCount: count)
-#endif
         guard count > reviewRequestWorkoutThreshold else { return }
         requestReview()
     }

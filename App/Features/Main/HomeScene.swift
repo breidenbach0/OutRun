@@ -43,11 +43,6 @@ struct HomeScene: View {
                     if finishedWorkouts.isEmpty {
                         emptyWorkoutsView.frame(maxHeight: .infinity)
                     } else {
-#if !RELEASE
-                        if userPreferences.donationPromptDue {
-                            donationPromptCard
-                        }
-#endif
                         workoutCards
                         if finishedWorkouts.count > 3 {
                             calendarLink
@@ -107,13 +102,6 @@ struct HomeScene: View {
                 .onTapGesture { showWorkoutDetailScene(for: workout.id) }
         }
     }
-
-#if !RELEASE
-    @ViewBuilder private var donationPromptCard: some View {
-        DonationPromptCard(action: showTipJar, dismiss: dismissDonationPrompt)
-            .transition(unsafe .opacity.combined(with: .scale(scale: 0.95)))
-    }
-#endif
 
     @ViewBuilder private var calendarLink: some View {
         Button(action: showCalendarTab) {
@@ -180,19 +168,6 @@ struct HomeScene: View {
         descriptor.relationshipKeyPathsForPrefetching = [\.pauses]
         self._finishedWorkouts = Query(descriptor)
     }
-
-#if !RELEASE
-    private func dismissDonationPrompt() {
-        withAnimation {
-            userPreferences.dismissDonationPrompt()
-        }
-    }
-
-    private func showTipJar() {
-        dismissDonationPrompt()
-        router.open([SettingsRoute(), SettingsPageRoute.tipJar])
-    }
-#endif
 
     private func showTrainingTab() {
         router.route(MainTab.training)

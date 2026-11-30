@@ -49,6 +49,8 @@ struct NearbyRoutesCard: View {
     let onOpenWorkout: (Workout.ID) -> Void
     let onDeletePlannedRoute: (UUID) -> Void
     let onCreateRoute: () -> Void
+    let onShareRoute: (NearbyRouteItem, BackupType) -> Void
+    let onImportRoute: () -> Void
 
     @State private var routePendingDeletion: UUID?
 
@@ -110,6 +112,16 @@ struct NearbyRoutesCard: View {
                         .background(.quaternary, in: .capsule)
                 }
                 Spacer()
+                Button(action: onImportRoute) {
+                    Image(systemName: "square.and.arrow.down")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 28, height: 28)
+                        .background(.quaternary.opacity(0.7), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("map_import_route")
+
                 Menu {
                     Picker("filter", selection: $filter) {
                         ForEach(NearbyRouteFilter.allCases) { option in
@@ -179,6 +191,12 @@ struct NearbyRoutesCard: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.small)
+
+            shareMenu(for: item) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.body)
+            }
+            .buttonStyle(.plain)
 
             switch item.source {
             case .workout(let id):
@@ -274,15 +292,18 @@ struct NearbyRoutesCard: View {
             .padding(8)
             .frame(minWidth: 195, alignment: .leading)
             .background(
-                isSelected ? AnyShapeStyle(Color.accentColor.opacity(0.18)) : AnyShapeStyle(.background.opacity(0.55)),
+                isSelected ? AnyShapeStyle(userPreferences.appTheme.accentColor.opacity(0.18)) : AnyShapeStyle(.background.opacity(0.55)),
                 in: .rect(cornerRadius: .regular)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: .regular)
-                    .stroke(isSelected ? Color.accentColor : Color.clear, lineWidth: 1.5)
+                    .stroke(isSelected ? userPreferences.appTheme.accentColor : Color.clear, lineWidth: 1.5)
             )
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            routeContextMenu(for: item)
+        }
     }
 
     @ViewBuilder
@@ -328,15 +349,18 @@ struct NearbyRoutesCard: View {
             }
             .padding(8)
             .background(
-                isSelected ? AnyShapeStyle(Color.accentColor.opacity(0.18)) : AnyShapeStyle(.background.opacity(0.55)),
+                isSelected ? AnyShapeStyle(userPreferences.appTheme.accentColor.opacity(0.18)) : AnyShapeStyle(.background.opacity(0.55)),
                 in: .rect(cornerRadius: .regular)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: .regular)
-                    .stroke(isSelected ? Color.accentColor : Color.clear, lineWidth: 1.5)
+                    .stroke(isSelected ? userPreferences.appTheme.accentColor : Color.clear, lineWidth: 1.5)
             )
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            routeContextMenu(for: item)
+        }
     }
 
     @ViewBuilder
@@ -346,12 +370,46 @@ struct NearbyRoutesCard: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Spacer()
+            Button("map_import_route", systemImage: "square.and.arrow.down", action: onImportRoute)
+                .font(.subheadline.weight(.semibold))
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             Button("map_create_route", systemImage: "plus", action: onCreateRoute)
                 .font(.subheadline.weight(.semibold))
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
         }
         .padding(.vertical, 6)
+    }
+
+    @ViewBuilder
+    private func shareMenu<LabelContent: View>(
+        for item: NearbyRouteItem,
+        @ViewBuilder label: () -> LabelContent
+    ) -> some View {
+        Menu {
+            ForEach(BackupType.exportableCases) { type in
+                Button("\(Text(type.titleKey)) (.\(type.fileExtension))") {
+                    onShareRoute(item, type)
+                }
+            }
+        } label: {
+            label()
+        }
+    }
+
+    @ViewBuilder
+    private func routeContextMenu(for item: NearbyRouteItem) -> some View {
+        Button("map_route_follow", systemImage: "figure.run") {
+            onFollowRoute(item)
+        }
+        Menu("share", systemImage: "square.and.arrow.up") {
+            ForEach(BackupType.exportableCases) { type in
+                Button("\(Text(type.titleKey)) (.\(type.fileExtension))") {
+                    onShareRoute(item, type)
+                }
+            }
+        }
     }
 
     private func formattedDistanceAway(_ meters: CLLocationDistance?) -> String? {

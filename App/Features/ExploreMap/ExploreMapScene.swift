@@ -21,10 +21,12 @@ import OutRunCore
 import SwiftData
 import SwiftUI
 import TFRouting
+import UniformTypeIdentifiers
 
 struct ExploreMapScene: View {
 
     @Environment(PlannedRouteStore.self) private var routeStore
+    @Environment(UserPreferences.self) private var userPreferences
     @Environment(Router.self) private var router
     @Environment(RouterNode.self) private var node
     @Query private var finishedWorkouts: [Workout]
@@ -38,10 +40,19 @@ struct ExploreMapScene: View {
     @State private var cameraCommand: ExploreMapCameraCommand?
     @State private var showHeatmapFilters: Bool = false
     @State private var showGPSTracksList: Bool = false
+    @State private var showRouteImporter: Bool = false
+    @State private var exportedRouteFile: ExportedRouteFile?
+    @State private var transferError: Error?
     @State private var focusedTrackID: String?
 
     @State private var allPersonalTracks: [PersonalTrack] = []
     @State private var recordedRouteItems: [NearbyRouteItem] = []
+
+    private var effectiveHeatmapSettings: HeatmapFilterSettings {
+        var settings = heatmapSettings
+        settings.palette = userPreferences.appTheme
+        return settings
+    }
 
     private var workoutsSignature: String {
         finishedWorkouts
@@ -127,7 +138,7 @@ struct ExploreMapScene: View {
         ExploreMapView(
             heatmapTracks: filteredPersonalTracks,
             heatmapSignature: filteredTracksSignature,
-            heatmapSettings: heatmapSettings,
+            heatmapSettings: effectiveHeatmapSettings,
             nearbyRoutes: filteredNearbyRoutes,
             selectedRoute: selectedRoute,
             mapStyle: mapStyle,
@@ -170,12 +181,29 @@ struct ExploreMapScene: View {
                     }
                     routeStore.delete(id: plannedID)
                 },
-                onCreateRoute: openRouteBuilder
+                onCreateRoute: openRouteBuilder,
+                onShareRoute: shareRoute,
+                onImportRoute: {
+                    showRouteImporter = true
+                }
             )
             .padding(.horizontal, .small)
             .padding(.bottom, .small)
         }
         .toolbar(.hidden, for: .navigationBar)
+        .fileImporter(
+            isPresented: $showRouteImporter,
+            allowedContentTypes: [.json, UTType(filenameExtension: "gpx")].compactMap(\.self),
+            allowsMultipleSelection: true,
+            onCompletion: handleRouteImport
+        )
+        .sheet(item: $exportedRouteFile) { file in
+            ShareSheet(items: [file.url]) {
+                try? FileManager.default.removeItem(at: file.url)
+                exportedRouteFile = nil
+            }
+        }
+        .errorAlert($transferError)
         .sheet(isPresented: $showHeatmapFilters) {
             HeatmapFilterSheet(
                 settings: $heatmapSettings,
@@ -229,7 +257,7 @@ struct ExploreMapScene: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: focusedTrackID != nil ? "figure.run" : "flame.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(userPreferences.appTheme.accentColor)
                     if let focusedTrackID,
                        let focusedTrack = recordedRouteItems.first(where: { $0.id == focusedTrackID }) {
                         Text(focusedTrack.title)
@@ -273,7 +301,7 @@ struct ExploreMapScene: View {
                     .compatibleRegularGlassEffect(in: .capsule)
             }
             .buttonStyle(.plain)
-            .tint(.accentColor)
+            .tint(userPreferences.appTheme.accentColor)
 
             VStack(spacing: 0) {
                 Button {
@@ -281,7 +309,7 @@ struct ExploreMapScene: View {
                 } label: {
                     Image(systemName: heatmapSettings.mode.isEnabled ? "flame.fill" : "flame")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(heatmapSettings.mode.isEnabled ? .orange : .primary)
+                        .foregroundStyle(heatmapSettings.mode.isEnabled ? userPreferences.appTheme.accentColor : .primary)
                         .frame(width: 42, height: 42)
                 }
                 .accessibilityLabel("map_heatmap")
@@ -328,9 +356,36 @@ struct ExploreMapScene: View {
             heatmapTracks: tracks,
             initialMapStyle: mapStyle,
             initialHeatmapMode: heatmapSettings.mode,
-            initialPalette: heatmapSettings.palette,
+            initialPalette: userPreferences.appTheme,
             initialTrailsLayer: heatmapSettings.trailsOverlay
         ))
+    }
+
+    private func shareRoute(_ item: NearbyRouteItem, format: BackupType) {
+        do {
+            exportedRouteFile = try RouteTransferService.exportFile(for: item, format: format)
+        } catch {
+            transferError = error
+        }
+    }
+
+    private func handleRouteImport(_ result: Result<[URL], Error>) {
+        do {
+            let urls = try result.get()
+            let imported = try RouteTransferService.importRoutes(from: urls)
+            for route in imported.reversed() {
+                routeStore.add(route)
+            }
+            if let first = imported.first {
+                filter = .all
+                let coords = first.coordinates
+                if !coords.isEmpty {
+                    cameraCommand = ExploreMapCameraCommand(action: .fitCoordinates(coords.map(PlannedRoute.Coordinate.init)))
+                }
+            }
+        } catch {
+            transferError = error
+        }
     }
 
     private func rebuildWorkoutDerivedData() {

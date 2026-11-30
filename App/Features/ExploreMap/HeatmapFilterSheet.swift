@@ -69,45 +69,6 @@ struct HeatmapFilterSheet: View {
             }
 
             if settings.mode.isEnabled {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("map_heatmap_palette")
-                        .font(.subheadline)
-                    HStack(spacing: 8) {
-                        ForEach(HeatmapPalette.allCases) { palette in
-                            let isSelected = settings.palette == palette
-                            Button {
-                                settings.palette = palette
-                            } label: {
-                                HStack(spacing: 6) {
-                                    LinearGradient(
-                                        colors: palette.previewColors,
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                    .frame(width: 18, height: 12)
-                                    .clipShape(.capsule)
-                                    Text(palette.titleKey)
-                                        .font(.caption.weight(.semibold))
-                                        .lineLimit(1)
-                                }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .frame(maxWidth: .infinity)
-                                .background(
-                                    isSelected ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.12),
-                                    in: .capsule
-                                )
-                                .overlay(
-                                    Capsule()
-                                        .stroke(isSelected ? Color.accentColor : Color.clear, lineWidth: 1.5)
-                                )
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .padding(.vertical, 4)
-
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("map_heatmap_opacity")

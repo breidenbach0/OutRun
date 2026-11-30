@@ -1,23 +1,22 @@
 # Privacy Policy
 
-For the iOS App **OutRun**, hereinafter referred to as the "App".
+For the iOS App **PaceTrack**, hereinafter referred to as the "App".
 
-Last updated: 04.11.2026 (DD.MM.YYYY)
+Last updated: 30.11.2026 (DD.MM.YYYY)
 
-**This English version is a translation provided for your convenience. Only the [German version](https://github.com/timfraedrich/OutRun/blob/main/App/Resources/Legal/de.lproj/privacy_policy.md) is authoritative and takes priority if the two differ. It is also shown in the App when you use the App in German.**
+**This English version is a translation provided for your convenience. Only the [German version](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/de.lproj/privacy_policy.md) is authoritative and takes priority if the two differ. It is also shown in the App when you use the App in German.**
 
 ---
 
-OutRun is built so that your workouts stay yours. The provider operates no servers and has **no access to the information you record or enter in the App**. Everything is stored on your device. Data only leaves your device through Apple services you choose to use, through files you export yourself, or when you contact the provider.
+PaceTrack is built so that your workouts and routes stay yours. The provider operates no servers and has **no access to the information you record or enter in the App**. Everything is stored on your device. Data only leaves your device through Apple services you choose to use, optional community map tile servers you explicitly enable, through files you export yourself, or when you contact the provider.
 
 ## 1. Who is responsible
 
-> **Tim Fraedrich**\
-> Bertolt-Brecht-Str. 10\
-> 14478 Potsdam\
+> **agnoss**\
+> Werkstr. 3\
+> 22844 Norderstedt\
 > Germany\
-> Phone: [+49 331 90060221](tel:+4933190060221)\
-> Email: [outrun@timfraedrich.me](mailto:outrun@timfraedrich.me)
+> Email: [support@agnoss.com](mailto:support@agnoss.com)
 
 The provider is the controller within the meaning of the EU General Data Protection Regulation (GDPR) only for the data that actually reaches the provider, which is described in sections 8 and 9. The data you record in the App is processed exclusively on your device and is not accessible to the provider.
 
@@ -27,7 +26,8 @@ To provide its features the App stores the following data **locally on your devi
 
 - **Profile:** your name, and optionally your date of birth, weight, and sex. These values are used to personalize the App and to estimate values such as the energy burned during a workout.
 - **Workouts:** the type, start and end time, pauses, distance, burned energy, the route as a sequence of locations, altitude, and heart rate data.
-- **Preferences:** your settings, such as units and recording options.
+- **Planned routes:** routes you draw or import on the Explore map, stored locally as coordinate lists and metadata.
+- **Preferences:** your settings, such as units, app theme, and recording options.
 - **Diagnostic logs:** technical log entries the App writes while it runs, for example when a recording starts, when workouts are synchronized with Apple Health, or when errors occur. They can contain details about your workouts and your device. These entries are kept in your device's system log, which is managed by iOS and removes older entries automatically.
 
 The provider does not receive, transmit, or have access to this information unless you send it to the provider yourself, for example as an exported file (see sections 6 and 8). The App does not synchronize your data through iCloud or any other online service.
@@ -36,7 +36,7 @@ Please note that your device's own backups, such as an iCloud Backup or a backup
 
 ## 3. Location and motion data
 
-To record a workout the App requests access to your device's location and, where available, its motion sensors (for example the barometric altimeter). Location data is only recorded while you record a workout. Because recording continues while the App is in the background or your device is locked, the App uses location access in the background during an active recording. The recorded data is stored on your device as described in section 2.
+To record a workout the App requests access to your device's location and, where available, its motion sensors (for example the barometric altimeter). Location data is only recorded while you record a workout. Because recording continues while the App is in the background or your device is locked, the App uses location access in the background during an active recording. Your current location can also be displayed on the map tabs while the App is open if you grant location permission. The recorded workout data is stored on your device as described in section 2.
 
 ## 4. Apple Health
 
@@ -49,27 +49,29 @@ The data you share with Apple Health is stored and managed by Apple under [Apple
 
 Data obtained from Apple Health is stored only on your device. It is **not** transmitted to the provider, **not** shared with third parties, and **not** used for advertising or any purpose other than providing the App's features.
 
-## 5. Maps
+## 5. Maps, route planning, and optional external tile servers
 
-The App uses Apple Maps (MapKit) to display maps and to create preview images of your routes. To load the map material, your device contacts Apple's servers and transmits the requested map area, which can reveal the region of a workout, along with technical information such as your IP address. This processing is carried out by Apple under [Apple's Privacy Policy](https://www.apple.com/legal/privacy/). The provider receives none of this information.
+The App uses Apple Maps (MapKit) by default to display maps, create preview images of your routes, and calculate turn-snapped paths when you enable "Snap to Paths" in the route builder. To load the map material or compute path routing, your device contacts Apple's servers and transmits the requested map area or waypoint coordinates, along with technical information such as your IP address. This processing is carried out by Apple under [Apple's Privacy Policy](https://www.apple.com/legal/privacy/). The provider receives none of this information.
 
-Route preview images are cached on your device for up to seven days. You can clear the cache at any time in the App's settings.
+Your personal movement heatmap (**My Tracks**) is computed 100% on your device from your locally stored workouts. If you explicitly opt in to **Area Movement (OSM)**, **Marked Trails** (Waymarked Trails), or the **Trails & Topo** / **Outdoor & Paths** map styles, the App downloads public map tiles from external community servers (OpenStreetMap Foundation, OpenTopoMap, CyclOSM, Waymarked Trails). Those tile servers receive your IP address and the requested map tile coordinates, without any user identifiers or workout uploads.
 
-## 6. Backups and exports
+Route preview images and downloaded map tiles are cached locally on your device. You can clear the cache at any time in the App's settings.
 
-The App lets you export your workouts as OutRun backup files or GPX files and import such files. Exports are only created when you explicitly start them, and they are saved to the location you choose. Exported files are **not encrypted** and contain your workouts including their routes. Once you save or share an exported file, the App has no control over it, and keeping it safe is your responsibility.
+## 6. Backups, route transfers, and exports
+
+The App lets you export your workouts and saved routes as JSON files or GPX files and import such files. Exports are only created when you explicitly start them, and they are saved or shared to the location you choose. Exported files are **not encrypted** and contain the selected workouts or routes. Once you save or share an exported file, the App has no control over it, and keeping it safe is your responsibility.
 
 In the App's settings you can also export the App's diagnostic logs as a CSV file, for example to attach them to a support request. The file contains the log entries the App wrote since it was last launched, including their time, severity, and technical context, and may contain sensitive information such as details about your workouts or your device. The App asks you to confirm before it creates the file. Like other exports, the file is **not encrypted** and is **not transmitted to the provider automatically**. It only reaches the provider if you send it yourself, in which case section 8 applies.
 
 ## 7. Live Activities
 
-While you record a workout, the App can show its progress, such as duration and distance, as a Live Activity on your lock screen and in the Dynamic Island. This information is visible to anyone who can see your device. You can turn Live Activities off in your device's settings.
+While you record a workout, the App can show its progress, such as duration, distance, and live pace or speed, as a Live Activity on your lock screen and in the Dynamic Island. This information is visible to anyone who can see your device. You can turn Live Activities off in your device's settings.
 
 ## 8. Contacting the provider
 
-If you contact the provider by email, the provider processes your email address, your name if you provide it, the content of your message, and any attachments, such as an exported log file, in order to answer your request. The legal basis is Art. 6(1)(b) GDPR where your request relates to your use of the App, and otherwise the provider's legitimate interest in answering inquiries and improving the App (Art. 6(1)(f) GDPR).
+If you contact the provider by email at [support@agnoss.com](mailto:support@agnoss.com), the provider processes your email address, your name if you provide it, the content of your message, and any attachments, such as an exported log file, in order to answer your request. The legal basis is Art. 6(1)(b) GDPR where your request relates to your use of the App, and otherwise the provider's legitimate interest in answering inquiries and improving the App (Art. 6(1)(f) GDPR).
 
-Your emails are stored with iCloud Mail, Apple's email service (for the European Economic Area: Apple Distribution International Limited, Ireland). According to Apple, it generally stores personal data with Apple Inc. in the United States. For this transfer Apple refers to Standard Contractual Clauses (Art. 46(2)(c) GDPR), a copy of which you can request from [Apple](https://www.apple.com/legal/privacy/contact/). The provider keeps your messages for as long as they are needed to handle your request and, where your feedback is relevant to the App's further development, for that purpose. They are deleted once they are no longer needed or upon request.
+The provider keeps your messages for as long as they are needed to handle your request and, where your feedback is relevant to the App's further development, for that purpose. They are deleted once they are no longer needed or upon request.
 
 ## 9. Beta testing via TestFlight
 
@@ -93,12 +95,12 @@ The App does not collect personal data from anyone, including children. Any data
 
 For the data you record in the App you remain in full control:
 
-- To delete your profile and all workouts, use **Reset** in the App's settings or delete the App from your device. Map previews remain in the cache until they expire or you clear them in the App's settings.
+- To delete your profile, saved routes, map tile caches, and all workouts, use **Reset** in the App's settings or delete the App from your device. Map previews and downloaded map tiles can also be cleared separately in Cache settings.
 - Data you saved to Apple Health can be managed and deleted in the Health app.
 - Diagnostic logs are not removed by **Reset** or by deleting the App. iOS removes them from your device's system log automatically after some time.
 - Files you exported are not affected by deleting data in the App and have to be deleted by you.
 
-For the data the provider processes as described in sections 8 and 9, you have the right to access (Art. 15 GDPR), rectification (Art. 16 GDPR), erasure (Art. 17 GDPR), restriction of processing (Art. 18 GDPR), and data portability (Art. 20 GDPR). Where processing is based on legitimate interests, you have the right to **object** to it at any time for reasons arising from your particular situation (Art. 21 GDPR). To exercise these rights, contact the provider at the email address in section 1.
+For the data the provider processes as described in sections 8 and 9, you have the right to access (Art. 15 GDPR), rectification (Art. 16 GDPR), erasure (Art. 17 GDPR), restriction of processing (Art. 18 GDPR), and data portability (Art. 20 GDPR). Where processing is based on legitimate interests, you have the right to **object** to it at any time for reasons arising from your particular situation (Art. 21 GDPR). To exercise these rights, contact the provider at [support@agnoss.com](mailto:support@agnoss.com).
 
 You also have the right to lodge a complaint with a data protection supervisory authority (Art. 77 GDPR), in particular in the EU member state of your habitual residence or place of work.
 
@@ -106,6 +108,6 @@ For requests concerning data held by Apple, for example in Apple Health, please 
 
 ## 14. Changes to this policy
 
-The provider may update this Privacy Policy from time to time, for example when features of the App change. The current version is available in the App and on [GitHub](https://github.com/timfraedrich/OutRun/blob/main/App/Resources/Legal/Base.lproj/privacy_policy.md), and the date at the top reflects the latest revision.
+The provider may update this Privacy Policy from time to time, for example when features of the App change. The current version is available in the App and on [GitHub](https://github.com/breidenbach0/OutRun/blob/feat/dock-and-map/App/Resources/Legal/Base.lproj/privacy_policy.md), and the date at the top reflects the latest revision.
 
 The German version of this Privacy Policy is authoritative. Versions in other languages are translations provided for information only.

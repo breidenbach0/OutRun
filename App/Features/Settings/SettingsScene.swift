@@ -57,9 +57,6 @@ struct SettingsScene: View {
     var body: some View {
         List {
             profileSection
-#if !RELEASE
-            tipSection
-#endif
             subpageSection
             legalSection
             supportSection
@@ -135,17 +132,9 @@ struct SettingsScene: View {
         }
     }
 
-#if !RELEASE
-    @ViewBuilder private var tipSection: some View {
-        Section {
-            subpageButton("tip_jar", systemImage: "star.circle.fill", route: .tipJar)
-        }
-        .buttonStyle(.plain)
-    }
-#endif
-
     @ViewBuilder private var subpageSection: some View {
         Section {
+            subpageButton("theme_settings", systemImage: "paintpalette.fill", route: .theme)
             subpageButton("unit_settings", systemImage: "ruler.fill", padding: nil, route: .units)
             subpageButton("recording_settings", systemImage: "record.circle", route: .recording)
             subpageButton(

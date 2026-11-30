@@ -1,22 +1,21 @@
 # Impressum
 
-Für die iOS-App **OutRun** (nachfolgend „App“).
+Für die iOS-App **PaceTrack** (nachfolgend „App“).
 
-Stand: 30.10.2026
+Stand: 30.11.2026
 
 ---
 
 ## Angaben gemäß § 5 DDG
 
-> **Tim Fraedrich**\
-> Bertolt-Brecht-Str. 10\
-> 14478 Potsdam\
+> **agnoss**\
+> Werkstr. 3\
+> 22844 Norderstedt\
 > Deutschland
 
 ## Kontakt
 
-> E-Mail: [outrun@timfraedrich.me](mailto:outrun@timfraedrich.me)\
-> Telefon: [+49 331 90060221](tel:+4933190060221)
+> E-Mail: [support@agnoss.com](mailto:support@agnoss.com)
 
 ## Verbraucherstreitbeilegung
 

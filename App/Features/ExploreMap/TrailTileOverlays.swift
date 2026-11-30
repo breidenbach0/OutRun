@@ -67,7 +67,7 @@ final class CustomURLTileOverlay: MKTileOverlay, @unchecked Sendable {
         config.requestCachePolicy = .returnCacheDataElseLoad
         config.httpMaximumConnectionsPerHost = 6
         config.timeoutIntervalForRequest = 12
-        config.httpAdditionalHeaders = ["User-Agent": "OutRun/2.0 (iOS)"]
+        config.httpAdditionalHeaders = ["User-Agent": "PaceTrack/2.0 (iOS)"]
         return URLSession(configuration: config)
     }()
 

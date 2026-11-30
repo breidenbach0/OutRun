@@ -43,7 +43,7 @@
     <resources>
         <image name="outrun_logo" width="1301" height="250"/>
         <namedColor name="AccentColor">
-            <color red="0.12941176470588237" green="0.29803921568627451" blue="0.83529411764705885" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+            <color red="0.06274509803921569" green="0.72549019607843135" blue="0.50588235294117645" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
         </namedColor>
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>

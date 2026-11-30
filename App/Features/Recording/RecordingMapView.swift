@@ -26,9 +26,10 @@ struct RecordingMapView: UIViewRepresentable {
     let route: [CLLocationCoordinate2D]
     let guidedRoute: [CLLocationCoordinate2D]
     let mapStyle: ExploreMapStyle
+    var accentColor: UIColor = HeatmapPalette.emerald.uiAccentColor
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(keepUserCentered: $keepUserCentered)
+        Coordinator(keepUserCentered: $keepUserCentered, accentColor: accentColor)
     }
 
     func makeUIView(context: Context) -> MKMapView {
@@ -44,9 +45,11 @@ struct RecordingMapView: UIViewRepresentable {
     func updateUIView(_ mapView: MKMapView, context: Context) {
         let coordinator = context.coordinator
         coordinator.keepUserCentered = $keepUserCentered
+        let colorChanged = coordinator.accentColor != accentColor
+        coordinator.accentColor = accentColor
 
         let styleChanged = coordinator.lastMapStyle != mapStyle
-        if styleChanged {
+        if styleChanged || colorChanged {
             coordinator.lastMapStyle = mapStyle
             mapView.preferredConfiguration = mapStyle.mapConfiguration
             coordinator.rebuildOverlays(on: mapView, mapStyle: mapStyle, guidedRoute: guidedRoute, route: route)
@@ -81,6 +84,7 @@ struct RecordingMapView: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, MKMapViewDelegate {
         var keepUserCentered: Binding<Bool>
+        var accentColor: UIColor
         var lastMapStyle: ExploreMapStyle?
         var lastGuidedSignature: String?
         var lastRouteSignature: String?
@@ -90,8 +94,9 @@ struct RecordingMapView: UIViewRepresentable {
         fileprivate var guidedPolyline: GuidedRoutePolyline?
         fileprivate var liveRoutePolyline: LiveRecordingPolyline?
 
-        init(keepUserCentered: Binding<Bool>) {
+        init(keepUserCentered: Binding<Bool>, accentColor: UIColor) {
             self.keepUserCentered = keepUserCentered
+            self.accentColor = accentColor
         }
 
         func rebuildOverlays(
@@ -152,7 +157,7 @@ struct RecordingMapView: UIViewRepresentable {
             }
             if let live = overlay as? LiveRecordingPolyline {
                 let renderer = MKPolylineRenderer(polyline: live)
-                renderer.strokeColor = UIColor(Color.accentColor)
+                renderer.strokeColor = accentColor
                 renderer.lineWidth = 6
                 renderer.lineCap = .round
                 renderer.lineJoin = .round

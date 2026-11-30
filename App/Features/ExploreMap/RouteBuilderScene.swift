@@ -25,6 +25,7 @@ struct RouteBuilderScene: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(PlannedRouteStore.self) private var routeStore
+    @Environment(UserPreferences.self) private var userPreferences
 
     let initialCenter: CLLocationCoordinate2D?
     let heatmapTracks: [[CLLocationCoordinate2D]]
@@ -103,7 +104,7 @@ struct RouteBuilderScene: View {
             polylineCoordinates: combinedPolyline,
             heatmapTracks: heatmapTracks,
             heatmapMode: heatmapMode,
-            palette: palette,
+            palette: userPreferences.appTheme,
             trailsLayer: trailsLayer,
             mapStyle: mapStyle,
             onAddWaypoint: addWaypoint
@@ -157,7 +158,7 @@ struct RouteBuilderScene: View {
                 }
             } label: {
                 Image(systemName: heatmapMode.isEnabled ? "flame.fill" : "flame")
-                    .foregroundStyle(heatmapMode.isEnabled ? .orange : .primary)
+                    .foregroundStyle(heatmapMode.isEnabled ? userPreferences.appTheme.accentColor : .primary)
             }
 
             Button {

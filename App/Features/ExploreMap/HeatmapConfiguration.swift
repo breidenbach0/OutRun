@@ -19,6 +19,7 @@
 import Foundation
 import OutRunCore
 import SwiftUI
+import UIKit
 
 enum ExploreHeatmapMode: String, CaseIterable, Identifiable, Hashable, Sendable {
     case personal
@@ -51,13 +52,31 @@ enum ExploreHeatmapMode: String, CaseIterable, Identifiable, Hashable, Sendable 
     }
 }
 
-enum HeatmapPalette: String, CaseIterable, Identifiable, Hashable, Sendable {
-    case fire
-    case electric
+enum HeatmapPalette: String, CaseIterable, Identifiable, Hashable, Codable, Sendable {
     case emerald
     case ice
+    case electric
+    case fire
 
     var id: String { rawValue }
+
+    var accentColor: Color {
+        switch self {
+        case .emerald: Color(red: 0.06, green: 0.72, blue: 0.50)
+        case .ice: Color(red: 0.08, green: 0.52, blue: 0.96)
+        case .electric: Color(red: 0.70, green: 0.24, blue: 0.94)
+        case .fire: Color(red: 0.96, green: 0.36, blue: 0.12)
+        }
+    }
+
+    var uiAccentColor: UIColor {
+        switch self {
+        case .emerald: UIColor(red: 0.06, green: 0.72, blue: 0.50, alpha: 1.0)
+        case .ice: UIColor(red: 0.08, green: 0.52, blue: 0.96, alpha: 1.0)
+        case .electric: UIColor(red: 0.70, green: 0.24, blue: 0.94, alpha: 1.0)
+        case .fire: UIColor(red: 0.96, green: 0.36, blue: 0.12, alpha: 1.0)
+        }
+    }
 
     var titleKey: LocalizedStringKey {
         switch self {
@@ -209,9 +228,20 @@ enum WaymarkedTrailsLayer: String, CaseIterable, Identifiable, Hashable, Sendabl
 
 struct HeatmapFilterSettings: Equatable, Hashable, Sendable {
     var mode: ExploreHeatmapMode = .personal
-    var palette: HeatmapPalette = .fire
+    var palette: HeatmapPalette = .emerald
     var opacity: Double = 0.85
     var personalWorkoutType: WorkoutType? = nil
     var personalTimeRange: HeatmapTimeRange = .allTime
     var trailsOverlay: WaymarkedTrailsLayer = .none
+}
+
+extension UserPreferenceKeys {
+    static let appTheme = preferenceKey(for: "appTheme")
+}
+
+extension UserPreferences {
+    var appTheme: HeatmapPalette {
+        get { value(for: UserPreferenceKeys.appTheme) ?? .emerald }
+        set { setValue(newValue, for: UserPreferenceKeys.appTheme) }
+    }
 }

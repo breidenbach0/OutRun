@@ -253,16 +253,16 @@ struct ExploreMapView: UIViewRepresentable {
         var lastHeatmapSignature: Int?
         var lastHeatmapMode: ExploreHeatmapMode?
         var lastTrailsOverlay: WaymarkedTrailsLayer?
-        var lastPalette: HeatmapPalette = .fire
+        var lastPalette: HeatmapPalette = .emerald
         var lastOpacity: Double = 0.85
         var lastSelectedRouteID: String?
         var lastAnnotatedSelectedID: String?
         var lastNearbyRouteIDs: [String] = []
         var lastCameraCommandID: UUID?
 
-        var activePalette: HeatmapPalette = .fire
+        var activePalette: HeatmapPalette = .emerald
         var activeAlpha: CGFloat = 0.85
-        var activeHeatmapMode: ExploreHeatmapMode = .area
+        var activeHeatmapMode: ExploreHeatmapMode = .personal
 
         var baseTileOverlay: CustomURLTileOverlay?
         var areaHeatmapOverlay: AreaHeatmapOverlay?
@@ -346,7 +346,7 @@ struct ExploreMapView: UIViewRepresentable {
                 mapView.removeOverlay(existingPolyline)
                 selectedRoutePolyline = nil
             }
-            selectedRouteColor = selectedRoute?.workoutType.color ?? .accentColor
+            selectedRouteColor = selectedRoute?.workoutType.color ?? activePalette.accentColor
 
             if let selectedRoute, selectedRoute.coordinates.count > 1 {
                 let coords = selectedRoute.coordinates
