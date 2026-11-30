@@ -41,9 +41,15 @@ struct WorkoutLiveActivitySmallContent: View {
             .foregroundStyle(.tint)
             HStack {
                 WorkoutLiveActivityDistanceText(context: context)
+                Spacer(minLength: 4)
+                WorkoutLiveActivityPaceText(context: context, showUnit: false)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 4)
                 WorkoutLiveActivityTimer(context: context)
                     .multilineTextAlignment(.trailing)
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
         }
         .monospacedDigit()
         .padding(margin)

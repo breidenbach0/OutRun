@@ -59,12 +59,20 @@ struct WorkoutLiveActivity: Widget {
                         .lineLimit(1)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    WorkoutLiveActivityDistanceText(context: context)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .font(.largeTitle.weight(.bold))
-                        .monospacedDigit()
-                        .userPreferences(of: context)
-                        .padding([.horizontal, .bottom], 8)
+                    HStack(alignment: .firstTextBaseline) {
+                        WorkoutLiveActivityDistanceText(context: context)
+                            .font(.largeTitle.weight(.bold))
+                        Spacer()
+                        WorkoutLiveActivityPaceText(context: context)
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .monospacedDigit()
+                    .userPreferences(of: context)
+                    .padding([.horizontal, .bottom], 8)
                 }
             } compactLeading: {
                 dynamicIslandIcon
@@ -97,6 +105,7 @@ extension WorkoutAttributes.ContentState {
             isPaused: false,
             duration: .increasing(since: .now, offset: -200),
             distance: .init(value: 2_543, unit: .meters),
+            speed: .init(value: 3.33, unit: .metersPerSecond),
             preferences: [:]
         )
     }
@@ -107,6 +116,7 @@ extension WorkoutAttributes.ContentState {
             isPaused: true,
             duration: .constant(1_237),
             distance: .init(value: 12_540, unit: .meters),
+            speed: .init(value: 6.5, unit: .metersPerSecond),
             preferences: [:]
         )
     }

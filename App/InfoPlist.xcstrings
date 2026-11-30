@@ -1,418 +1,418 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "CFBundleDisplayName" : {
-      "comment" : "Bundle display name",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun"
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "comment": "Bundle display name",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack"
           }
         },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun"
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack"
           }
         },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun"
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack"
           }
         }
       }
     },
-    "CFBundleName" : {
-      "comment" : "Bundle name",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun"
+    "CFBundleName": {
+      "comment": "Bundle name",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack"
           }
         },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun"
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack"
           }
         },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun"
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack"
           }
         }
       }
     },
-    "file_type_description_gpx" : {
-      "comment" : "Description of the GPX file type",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GPS-Austauschformat (GPX)"
+    "file_type_description_gpx": {
+      "comment": "Description of the GPX file type",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPS-Austauschformat (GPX)"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GPS Exchange Format (GPX)"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPS Exchange Format (GPX)"
           }
         },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GPS Exchange Format (GPX)"
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPS Exchange Format (GPX)"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Formato de intercambio GPS (GPX)"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formato de intercambio GPS (GPX)"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Format d’échange GPS (GPX)"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Format d’échange GPS (GPX)"
           }
         },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GPS-uitwisselingsformaat (GPX)"
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPS-uitwisselingsformaat (GPX)"
           }
         }
       }
     },
-    "file_type_description_orbup" : {
-      "comment" : "Description of the legacy OutRun backup file type",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun-Backup"
+    "file_type_description_orbup": {
+      "comment": "Description of the legacy OutRun backup file type",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OutRun-Backup"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun Backup"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OutRun Backup"
           }
         },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun Backup"
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OutRun Backup"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia de seguridad de OutRun"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia de seguridad de OutRun"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sauvegarde OutRun"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauvegarde OutRun"
           }
         },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun-back-up"
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OutRun-back-up"
           }
         }
       }
     },
-    "NSHealthShareUsageDescription" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun liest deine Workouts aus der Health-App, um Workouts anderer Apps und Geräte zu importieren und synchronisierte Workouts aktuell zu halten."
+    "NSHealthShareUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack liest deine Workouts aus der Health-App, um Workouts anderer Apps und Geräte zu importieren und synchronisierte Workouts aktuell zu halten."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun reads your workouts from the Health app to import workouts recorded with other apps and devices and to keep synced workouts up to date."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack reads your workouts from the Health app to import workouts recorded with other apps and devices and to keep synced workouts up to date."
           }
         },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun reads your workouts from the Health app to import workouts recorded with other apps and devices and to keep synced workouts up to date."
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack reads your workouts from the Health app to import workouts recorded with other apps and devices and to keep synced workouts up to date."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun lee tus entrenamientos de la app Salud para importar los registrados con otras apps y dispositivos y mantener actualizados los sincronizados."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack lee tus entrenamientos de la app Salud para importar los registrados con otras apps y dispositivos y mantener actualizados los sincronizados."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun lit tes entraînements dans l’app Santé afin d’importer ceux enregistrés par d’autres apps et appareils et de maintenir à jour les entraînements synchronisés."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack lit tes entraînements dans l’app Santé afin d’importer ceux enregistrés par d’autres apps et appareils et de maintenir à jour les entraînements synchronisés."
           }
         },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun leest je trainingen uit de Gezondheid-app om trainingen van andere apps en apparaten te importeren en gesynchroniseerde trainingen actueel te houden."
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack leest je trainingen uit de Gezondheid-app om trainingen van andere apps en apparaten te importeren en gesynchroniseerde trainingen actueel te houden."
           }
         }
       }
     },
-    "NSHealthUpdateUsageDescription" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun speichert deine aufgezeichneten Workouts in der Health-App, damit sie dort und in anderen Apps verfügbar sind."
+    "NSHealthUpdateUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack speichert deine aufgezeichneten Workouts in der Health-App, damit sie dort und in anderen Apps verfügbar sind."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun saves your recorded workouts to the Health app so they are available there and in other apps."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack saves your recorded workouts to the Health app so they are available there and in other apps."
           }
         },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun saves your recorded workouts to the Health app so they are available there and in other apps."
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack saves your recorded workouts to the Health app so they are available there and in other apps."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun guarda tus entrenamientos registrados en la app Salud para que estén disponibles allí y en otras apps."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack guarda tus entrenamientos registrados en la app Salud para que estén disponibles allí y en otras apps."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun enregistre tes entraînements dans l’app Santé afin qu’ils y soient disponibles ainsi que dans d’autres apps."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack enregistre tes entraînements dans l’app Santé afin qu’ils y soient disponibles ainsi que dans d’autres apps."
           }
         },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun bewaart je opgenomen trainingen in de Gezondheid-app, zodat ze daar en in andere apps beschikbaar zijn."
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack bewaart je opgenomen trainingen in de Gezondheid-app, zodat ze daar en in andere apps beschikbaar zijn."
           }
         }
       }
     },
-    "NSLocationAlwaysAndWhenInUseUsageDescription" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun verwendet deinen Standort, um deine Workouts samt Route aufzuzeichnen."
+    "NSLocationAlwaysAndWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack verwendet deinen Standort, um deine Workouts samt Route aufzuzeichnen."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun uses your location to record your workouts and their routes."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack uses your location to record your workouts and their routes."
           }
         },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun uses your location to record your workouts and their routes."
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack uses your location to record your workouts and their routes."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun usa tu ubicación para registrar tus entrenamientos y sus rutas."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack usa tu ubicación para registrar tus entrenamientos y sus rutas."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun utilise ta position pour enregistrer tes entraînements et leurs itinéraires."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack utilise ta position pour enregistrer tes entraînements et leurs itinéraires."
           }
         },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun gebruikt je locatie om je trainingen en hun routes op te nemen."
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack gebruikt je locatie om je trainingen en hun routes op te nemen."
           }
         }
       }
     },
-    "NSLocationAlwaysUsageDescription" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun verwendet deinen Standort, um deine Workouts samt Route aufzuzeichnen."
+    "NSLocationAlwaysUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack verwendet deinen Standort, um deine Workouts samt Route aufzuzeichnen."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun uses your location to record your workouts and their routes."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack uses your location to record your workouts and their routes."
           }
         },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun uses your location to record your workouts and their routes."
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack uses your location to record your workouts and their routes."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun usa tu ubicación para registrar tus entrenamientos y sus rutas."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack usa tu ubicación para registrar tus entrenamientos y sus rutas."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun utilise ta position pour enregistrer tes entraînements et leurs itinéraires."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack utilise ta position pour enregistrer tes entraînements et leurs itinéraires."
           }
         },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun gebruikt je locatie om je trainingen en hun routes op te nemen."
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack gebruikt je locatie om je trainingen en hun routes op te nemen."
           }
         }
       }
     },
-    "NSLocationWhenInUseUsageDescription" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun verwendet deinen Standort, um deine Workouts samt Route aufzuzeichnen."
+    "NSLocationWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack verwendet deinen Standort, um deine Workouts samt Route aufzuzeichnen."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun uses your location to record your workouts and their routes."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack uses your location to record your workouts and their routes."
           }
         },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun uses your location to record your workouts and their routes."
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack uses your location to record your workouts and their routes."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun usa tu ubicación para registrar tus entrenamientos y sus rutas."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack usa tu ubicación para registrar tus entrenamientos y sus rutas."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun utilise ta position pour enregistrer tes entraînements et leurs itinéraires."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack utilise ta position pour enregistrer tes entraînements et leurs itinéraires."
           }
         },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun gebruikt je locatie om je trainingen en hun routes op te nemen."
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack gebruikt je locatie om je trainingen en hun routes op te nemen."
           }
         }
       }
     },
-    "NSMotionUsageDescription" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun verwendet Bewegungsdaten, um deine aufgezeichneten Workouts genauer und detaillierter zu machen."
+    "NSMotionUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack verwendet Bewegungsdaten, um deine aufgezeichneten Workouts genauer und detaillierter zu machen."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun uses motion data to make your recorded workouts more accurate and detailed."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack uses motion data to make your recorded workouts more accurate and detailed."
           }
         },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun uses motion data to make your recorded workouts more accurate and detailed."
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack uses motion data to make your recorded workouts more accurate and detailed."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun usa datos de movimiento para que tus entrenamientos registrados sean más precisos y detallados."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack usa datos de movimiento para que tus entrenamientos registrados sean más precisos y detallados."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun utilise les données de mouvement pour rendre tes entraînements enregistrés plus précis et détaillés."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack utilise les données de mouvement pour rendre tes entraînements enregistrés plus précis et détaillés."
           }
         },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OutRun gebruikt bewegingsgegevens om je opgenomen trainingen nauwkeuriger en gedetailleerder te maken."
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PaceTrack gebruikt bewegingsgegevens om je opgenomen trainingen nauwkeuriger en gedetailleerder te maken."
           }
         }
       }
     }
   },
-  "version" : "1.2"
+  "version": "1.2"
 }

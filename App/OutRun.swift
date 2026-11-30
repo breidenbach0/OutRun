@@ -31,7 +31,7 @@ struct OutRun: App {
     @State private var core: OutRunCore
     @State private var backupService: BackupService
     @State private var liveActivityService: WorkoutLiveActivityService
-    @State private var tipJarService: TipJarService
+    @State private var routeStore: PlannedRouteStore
     @State private var mainRouter: Router
     @State private var showLegacyMigrationView: Bool
     
@@ -62,6 +62,11 @@ struct OutRun: App {
             .environment(core.recorder)
             .environment(core.userPreferences)
             .environment(backupService)
+            .environment(routeStore)
+            .tint((core.userPreferences?.appTheme ?? .emerald).accentColor)
+            .onChange(of: core.userPreferences?.appTheme, initial: true) { _, newTheme in
+                AppIconManager.apply(theme: newTheme ?? .emerald)
+            }
             .workoutCardStyle(.list)
             .lifecycleLogging()
         }
@@ -82,8 +87,10 @@ struct OutRun: App {
         self.core = core
         backupService = .init(core: core)
         liveActivityService = .init(core: core)
-        tipJarService = .init()
-        mainRouter = .init(scope: MainRoutingScope())
+        routeStore = .init()
+        let router = Router(scope: MainRoutingScope())
+        router.route(MainTab.home)
+        mainRouter = router
         showLegacyMigrationView = LegacyMigrationHelper.isLegacyMigrationAppropriate
         if showLegacyMigrationView {
             Self.logger.notice("Presenting legacy migration.")

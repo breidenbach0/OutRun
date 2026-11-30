@@ -86,7 +86,7 @@ struct WorkoutMapScene: View {
             style: mapStyleSelection.style
         ) {
             ForEach(routeSections) { section in
-                let color: Color = section.active ? .accentColor : .gray.opacity(0.75)
+                let color: Color = section.active ? userPreferences.appTheme.accentColor : .gray.opacity(0.75)
                 MapPolyline(coordinates: section.coordinates, contourStyle: .geodesic)
                     .stroke(color.resolve(in: environment), style: .init(lineWidth: 6, lineCap: .round, lineJoin: .round))
             }

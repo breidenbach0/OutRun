@@ -1,0 +1,111 @@
+//
+// OutRun
+// Copyright (C) 2026 Tim Fraedrich
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see https://www.gnu.org/licenses/.
+//
+
+import OutRunCore
+import SwiftUI
+
+struct HeatmapFilterSheet: View {
+
+    @Environment(\.dismiss) private var dismiss
+
+    @Binding var settings: HeatmapFilterSettings
+    let personalTrackCount: Int
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                heatmapSection
+                trailsOverlaySection
+            }
+            .navigationTitle("map_heatmap_section")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("close", systemImage: "xmark", action: dismiss.callAsFunction)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    @ViewBuilder
+    private var heatmapSection: some View {
+        Section {
+            Picker("map_heatmap_source", selection: $settings.mode) {
+                ForEach(ExploreHeatmapMode.allCases) { mode in
+                    Label(mode.titleKey, systemImage: mode.systemImage).tag(mode)
+                }
+            }
+
+            if settings.mode.showsPersonal {
+                Picker("map_heatmap_activity_filter", selection: $settings.personalWorkoutType) {
+                    Text("map_heatmap_all_activities").tag(WorkoutType?.none)
+                    ForEach(WorkoutType.allCases, id: \.rawValue) { type in
+                        Text(type.description).tag(WorkoutType?.some(type))
+                    }
+                }
+
+                Picker("map_heatmap_time_range", selection: $settings.personalTimeRange) {
+                    ForEach(HeatmapTimeRange.allCases) { range in
+                        Text(range.titleKey).tag(range)
+                    }
+                }
+            }
+
+            if settings.mode.isEnabled {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("map_heatmap_opacity")
+                        Spacer()
+                        Text(verbatim: "\(Int((settings.opacity * 100).rounded()))%")
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    .font(.subheadline)
+                    Slider(value: $settings.opacity, in: 0.25...1.0, step: 0.05)
+                }
+            }
+        } header: {
+            HStack {
+                Text("map_heatmap_section")
+                if settings.mode.showsPersonal {
+                    Spacer()
+                    Text(verbatim: "\(personalTrackCount)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } footer: {
+            Text("map_heatmap_area_footnote")
+        }
+    }
+
+    @ViewBuilder
+    private var trailsOverlaySection: some View {
+        Section {
+            Picker("map_trails_section", selection: $settings.trailsOverlay) {
+                ForEach(WaymarkedTrailsLayer.allCases) { layer in
+                    Text(layer.titleKey).tag(layer)
+                }
+            }
+        } header: {
+            Text("map_trails_section")
+        }
+    }
+}

@@ -22,7 +22,7 @@ import TFRouting
 struct CalendarRoute: RouteProtocol {
     
     func content(in context: RouteContext) -> some View {
-        CalendarScene()
+        CalendarScene(addCloseButton: context.isModalRoot)
     }
     
     func scope() -> (any RoutingScope)? {

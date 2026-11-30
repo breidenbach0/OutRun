@@ -21,16 +21,19 @@ import TFRouting
 struct MainRoutingScope: RoutingScope {
     func decide(_ route: any RouteProtocol, in node: RouterNodeSnapshot) -> RoutingDecision {
         switch route {
+        case is MainTab:
+            .present(.selection)
         case is CalendarRoute,
             is WorkoutEditRoute,
             is SettingsRoute:
-                .present(.sheet)
+            .present(.sheet)
         case is WorkoutDetailRoute,
             is WorkoutMapRoute,
-            is RecordingRoute:
-                .present(.fullScreenCover)
+            is RecordingRoute,
+            is RouteBuilderRoute:
+            .present(.fullScreenCover)
         default:
-                .pass
+            .pass
         }
     }
 }

@@ -21,8 +21,7 @@ import Foundation
 /// The external web and mail addresses referenced throughout the app.
 enum ExternalURL {
 
-    static let supportAddress = "outrun@timfraedrich.me"
+    static let supportAddress = "support@agnoss.com"
     static let support = "mailto:" + supportAddress
-    static let repository = "https://github.com/timfraedrich/OutRun"
-    static let appStoreReview = "https://apps.apple.com/app/id1477511092?action=write-review"
+    static let repository = "https://github.com/breidenbach0/PaceTrack"
 }

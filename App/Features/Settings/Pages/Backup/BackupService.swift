@@ -90,7 +90,7 @@ class BackupService {
         case .model:
             return try encoder.encode(workout)
         case .gpx:
-            let xml = GPXExporter(track: GPXTrack(from: workout), creatorName: "OutRun").xmlString
+            let xml = GPXExporter(track: GPXTrack(from: workout), creatorName: "PaceTrack").xmlString
             guard let data = xml.data(using: .utf8) else { throw BackupServiceError.couldNotEncodeData }
             return data
         case .legacy:
@@ -128,7 +128,7 @@ class BackupService {
                 
                 let archive: Archive?
                 if type.useZipCompression, workoutIds?.count != 1 {
-                    let archiveName = "outrun_" + type.rawValue + "_" + BackupService.timestampFormatter.string(from: timestamp) + ".zip"
+                    let archiveName = "pacetrack_" + type.rawValue + "_" + BackupService.timestampFormatter.string(from: timestamp) + ".zip"
                     archive = try Archive(url: url.appending(component: archiveName), accessMode: .create, pathEncoding: .utf8)
                 } else {
                     archive = .none

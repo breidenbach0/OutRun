@@ -22,7 +22,7 @@ import SwiftUI
 
 struct CacheSettingsScene: View {
     
-    @State private var cacheSize: Int = StaticWorkoutMapService.cacheSize
+    @State private var cacheSize: Int = StaticWorkoutMapService.cacheSize + ExternalTileCache.diskUsage
     @State private var clearCacheError: Error?
     
     var body: some View {
@@ -41,7 +41,8 @@ struct CacheSettingsScene: View {
         Task {
             do {
                 try StaticWorkoutMapService.clearCache()
-                cacheSize = StaticWorkoutMapService.cacheSize
+                ExternalTileCache.clear()
+                cacheSize = StaticWorkoutMapService.cacheSize + ExternalTileCache.diskUsage
             } catch {
                 clearCacheError = error
             }

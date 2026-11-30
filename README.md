@@ -1,44 +1,60 @@
-# OutRun
+# PaceTrack
 
-OutRun is an iOS app for recording and viewing your outdoor workouts. Despite the name it supports not just running, but also walking, hiking, cycling and skating.
+PaceTrack is an open-source, privacy-first iOS app for recording and exploring your outdoor workouts and routes. It supports running, walking, hiking, cycling, and skating, with everything stored locally on your device.
 
-This project is fully open-source and ad-free.
-
-<a href="https://apps.apple.com/app/id1477511092">
-    <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" alt="Download on the App Store" height="40">
-</a>
+PaceTrack is maintained by **agnoss** and is an independent fork of [OutRun](https://github.com/timfraedrich/OutRun), licensed under the GNU General Public License v3.0 (GPL-3.0).
 
 ## Features
 
-OutRun has a rich feature set centered around customisation and privacy. The list of features includes:
+- **Privacy-first & on-device:** Everything stays on your device with no accounts, ads, or tracking. Optional external map and community heatmap layers are strictly opt-in, with built-in cache clearing.
+- **Workout recording:** Record running, walking, hiking, cycling, and skating sessions with GPS tracking, barometer elevation, manual workout entry, and selectable live pace/speed display (`Automatic`, `Pace`, or `Speed`).
+- **Live Activities:** Follow active recordings on the Lock Screen and in the Dynamic Island with live duration, distance, and live pace/speed.
+- **Explore Map & heatmaps:** Browse your personal on-device workout heatmap, optional community heatmap/trail overlays, and unified map styles shared seamlessly with the Training tab.
+- **Route Builder & Follow Route:** Create custom routes directly on the map, import or export routes as GPX/JSON via the iOS share sheet, and follow a planned or recorded route during training.
+- **Home feed, filter & analytics:** Filter your Home workout feed by workout type, inspect detailed charts, splits, and route maps, browse workouts in a calendar, and edit workouts afterwards.
+- **Unified themes & dynamic icons:** Choose between `Emerald`, `Ice`, `Electric`, and `Fire` themes that adapt the entire app accent color, map heatmaps, theme-synced white app icons, and personalised empty-state illustrations.
+- **Apple Health & backups:** Synchronise workouts in both directions with Apple Health and export or restore full GPX/JSON backups.
 
-- Keep full control over your data: everything stays on your device, without accounts, ads or tracking
-- Record your outdoor workouts (Running, Walking, Hiking, Cycling and Skating)
-- Follow an active recording on the lock screen and in the Dynamic Island with Live Activities
-- View detailed statistics, charts and maps of your routes
-- Browse your workouts in a calendar and edit them afterwards
-- Synchronise with Apple Health in both directions
-- Export and import your workouts as GPX or JSON-backups
-- Customise the recording process and units
+## Building from Source
 
-## Contribution
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/breidenbach0/PaceTrack.git
+   cd PaceTrack
+   ```
+2. Open `OutRun.xcodeproj` in Xcode (or build from the command line targeting an iOS Simulator):
+   ```bash
+   xcodebuild -project OutRun.xcodeproj -scheme OutRun -destination "platform=iOS Simulator,name=iPhone 17 Pro" build
+   ```
+3. To run the `OutRunCore` Swift package unit tests:
+   ```bash
+   xcodebuild test -project OutRun.xcodeproj -scheme OutRunCore -destination "platform=iOS Simulator,name=iPhone 17 Pro"
+   ```
 
-OutRun is free, open source and has no ads. If you enjoy using it and would like to support it, there are lots of ways to help:
+## Feedback & Contributions
 
-1. **Share the app.** The simplest way of contributing is telling your friends and family about OutRun. A [review on the App Store](https://apps.apple.com/app/id1477511092?action=write-review) also helps others discover it.
-2. **Report issues.** If parts of the app are not working as expected, if you have feedback or just a question, you can submit an issue on the [issue page](https://github.com/timfraedrich/OutRun/issues) of this project.
-3. **Join the beta.** Beta testers receive early and sometimes unstable versions of the app and help to make sure that everyone else gets a more polished product. You can join [here](https://testflight.apple.com/join/kDqNWBAi).
-4. **Say thank you.** A short [thank-you message](mailto:outrun@timfraedrich.me) always makes my day.
+PaceTrack is open-source and welcomes bug reports, feature ideas, and pull requests:
 
-OutRun does not accept any other kind of contributions, such as code or translations, at the moment.
+- **Report issues or suggest features:** Open an issue on [GitHub Issues](https://github.com/breidenbach0/PaceTrack/issues).
+- **Contribute code:** Fork the repository and open a pull request targeting `main`.
+- **Support:** Reach out via [support@agnoss.com](mailto:support@agnoss.com).
 
-## License
+## Legal & Contact
 
-The source code of OutRun is published under the GNU General Public License, version 3 (GPL-3.0). The full license text can be found in [LICENSE.md](LICENSE.md).
+**agnoss**  
+Werkstr. 3  
+22844 Norderstedt  
+Germany  
+Email: [support@agnoss.com](mailto:support@agnoss.com)
+
+## License & Attribution
+
+PaceTrack is free software published under the GNU General Public License, version 3 (GPL-3.0). The full license text can be found in [LICENSE.md](LICENSE.md).
 
 ```
-OutRun
-Copyright (C) 2026 Tim Fraedrich
+PaceTrack (forked from OutRun)
+Copyright (C) 2020-2026 Tim Fraedrich (Original OutRun author)
+Modifications Copyright (C) 2026 agnoss
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -54,8 +70,8 @@ You should have received a copy of the GNU General Public License
 along with this program. If not, see https://www.gnu.org/licenses/.
 ```
 
-Third-party libraries used by OutRun are licensed under their own terms, which are listed in the acknowledgements in the app's settings.
+Third-party libraries used by PaceTrack are licensed under their own terms, which are listed in the acknowledgements in the app's settings.
 
-### Name and branding
+### Name and Branding
 
-In accordance with section 7(e) of the GPL-3.0, the name "OutRun", the OutRun logo and the app icon are **not** licensed under the GPL-3.0. You may not use them for modified or redistributed versions of the app, or in any way that suggests endorsement by, or affiliation with, the author.
+In accordance with section 7(e) of the GPL-3.0, **PaceTrack** is an independent fork with its own name, logo, and app icons, and is neither affiliated with nor endorsed by the original OutRun project or its author. Likewise, the original name "OutRun", the OutRun logo, and the OutRun app icon remain excluded from GPL-3.0 licensing.

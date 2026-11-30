@@ -29,7 +29,7 @@ struct WorkoutInProgressButton: View {
     var body: some View {
         let button = Button(action: action) {
             HStack(spacing: .small) {
-                WorkoutMetricText(metricValue: .type(.running)).bold()
+                WorkoutMetricText(metricValue: .type(workoutType)).bold()
                 switch duration {
                 case .constant(let timeInterval):
                     WorkoutMetricText(metricValue: .duration(timeInterval))
