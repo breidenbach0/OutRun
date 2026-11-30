@@ -421,22 +421,29 @@ struct WorkoutEditScene: View {
     }
 
     private func updateSectionedData() {
-        guard let workout else { return }
+        guard let workout, startDate < endDate else { return }
         let validPauses: [any WorkoutPauseProtocol] = sortedValidPauses
-        if !sortedRoute.isEmpty {
+        let filteredRoute = sortedRoute.filter { $0.timestamp >= startDate && $0.timestamp < endDate }
+        if !filteredRoute.isEmpty {
             sectionedRoute = Calculation.calculateSectionedSamples(
-                from: sortedRoute,
+                from: filteredRoute,
                 timestampKeyPath: \.timestamp,
                 pauses: validPauses
             )
+        } else {
+            sectionedRoute = nil
         }
-        let sortedHeartRates = workout.heartRates.sorted(using: KeyPathComparator(\.timestamp))
-        if !sortedHeartRates.isEmpty {
+        let filteredHeartRates = workout.heartRates
+            .filter { $0.timestamp >= startDate && $0.timestamp < endDate }
+            .sorted(using: KeyPathComparator(\.timestamp))
+        if !filteredHeartRates.isEmpty {
             sectionedHeartRates = Calculation.calculateSectionedSamples(
-                from: sortedHeartRates,
+                from: filteredHeartRates,
                 timestampKeyPath: \.timestamp,
                 pauses: validPauses
             )
+        } else {
+            sectionedHeartRates = nil
         }
     }
     

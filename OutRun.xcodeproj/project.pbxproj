@@ -618,6 +618,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = PaceTrack;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "PaceTrack connects to Bluetooth heart rate and cadence sensors during your workouts.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "PaceTrack reads your workouts from the Health app to import workouts recorded with other apps and devices and to keep synced workouts up to date.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "PaceTrack saves your recorded workouts to the Health app so they are available there and in other apps.";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "PaceTrack uses your location to record your workouts and their routes.";
@@ -631,7 +632,7 @@
 				INFOPLIST_KEY_UIRequiredDeviceCapabilities = armv7;
 				INFOPLIST_KEY_UIStatusBarHidden = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = "";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				IPHONEOS_DEPLOYMENT_TARGET = "$(inherited)";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -680,6 +681,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = PaceTrack;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "PaceTrack connects to Bluetooth heart rate and cadence sensors during your workouts.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "PaceTrack reads your workouts from the Health app to import workouts recorded with other apps and devices and to keep synced workouts up to date.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "PaceTrack saves your recorded workouts to the Health app so they are available there and in other apps.";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "PaceTrack uses your location to record your workouts and their routes.";
@@ -693,7 +695,7 @@
 				INFOPLIST_KEY_UIRequiredDeviceCapabilities = armv7;
 				INFOPLIST_KEY_UIStatusBarHidden = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = "";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				IPHONEOS_DEPLOYMENT_TARGET = "$(inherited)";
 				LD_RUNPATH_SEARCH_PATHS = (

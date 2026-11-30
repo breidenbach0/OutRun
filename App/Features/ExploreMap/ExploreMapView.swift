@@ -195,27 +195,32 @@ struct ExploreMapView: UIViewRepresentable {
 
             var annotations: [RoutePinAnnotation] = []
             for item in nearbyRoutes.prefix(25) where item.id != selectedID {
+                let pinCoordinate = mapStyle.usesCustomBaseTiles
+                    ? item.startCoordinate
+                    : CoordinateConverter.displayCoordinate(for: item.startCoordinate)
                 annotations.append(RoutePinAnnotation(
                     routeID: item.id,
                     title: item.title,
-                    coordinate: item.startCoordinate,
+                    coordinate: pinCoordinate,
                     kind: .nearby(item.workoutType, isPlanned: item.isPlanned)
                 ))
             }
             if let selectedRoute {
                 if let start = selectedRoute.coordinates.first {
+                    let startCoord = mapStyle.usesCustomBaseTiles ? start : CoordinateConverter.displayCoordinate(for: start)
                     annotations.append(RoutePinAnnotation(
                         routeID: selectedRoute.id,
                         title: selectedRoute.title,
-                        coordinate: start,
+                        coordinate: startCoord,
                         kind: .selectedStart
                     ))
                 }
                 if let end = selectedRoute.coordinates.last, selectedRoute.coordinates.count > 1 {
+                    let endCoord = mapStyle.usesCustomBaseTiles ? end : CoordinateConverter.displayCoordinate(for: end)
                     annotations.append(RoutePinAnnotation(
                         routeID: selectedRoute.id,
                         title: nil,
-                        coordinate: end,
+                        coordinate: endCoord,
                         kind: .selectedEnd
                     ))
                 }
@@ -229,7 +234,8 @@ struct ExploreMapView: UIViewRepresentable {
             case .centerOnUser:
                 coordinator.handleCenterOnUserRequest(on: mapView)
             case .fitCoordinates(let storedCoords):
-                let coords = storedCoords.map(\.clCoordinate)
+                let rawCoords = storedCoords.map(\.clCoordinate)
+                let coords = mapStyle.usesCustomBaseTiles ? rawCoords : CoordinateConverter.displayCoordinates(for: rawCoords)
                 guard !coords.isEmpty else { break }
                 if coords.count == 1, let only = coords.first {
                     let region = MKCoordinateRegion(center: only, latitudinalMeters: 1500, longitudinalMeters: 1500)
@@ -427,7 +433,9 @@ struct ExploreMapView: UIViewRepresentable {
             selectedRouteColor = selectedRoute?.workoutType.color ?? activePalette.accentColor
 
             if let selectedRoute, selectedRoute.coordinates.count > 1 {
-                let coords = selectedRoute.coordinates
+                let coords = mapView.preferredConfiguration is MKStandardMapConfiguration || mapView.preferredConfiguration is MKImageryMapConfiguration
+                    ? CoordinateConverter.displayCoordinates(for: selectedRoute.coordinates)
+                    : selectedRoute.coordinates
                 let casing = unsafe RouteCasingPolyline(coordinates: coords, count: coords.count)
                 let inner = unsafe RouteHighlightPolyline(coordinates: coords, count: coords.count)
                 selectedCasingPolyline = casing

@@ -155,19 +155,19 @@ public enum WorkoutMetric: CaseIterable, CustomStringConvertible, Sendable {
     }
     
     private func pauseDuration(for workout: any WorkoutProtocol) -> TimeInterval {
-        Calculation.calculatePauseDuration(pauses: workout.pauses)
+        Calculation.calculatePauseDuration(pauses: workout.validPauses)
     }
     
     private func activeDuration(for workout: any WorkoutProtocol) -> TimeInterval? {
-        Calculation.calculateActiveDuration(startDate: workout.startDate, endDate: workout.endDate, pauses: workout.pauses)
+        Calculation.calculateActiveDuration(startDate: workout.startDate, endDate: workout.endDate, pauses: workout.validPauses)
     }
     
     private func averageHeartRate(for workout: any WorkoutProtocol) -> UInt8? {
-        Calculation.calculateAverageHeartRate(heartRates: workout.heartRates)
+        Calculation.calculateAverageHeartRate(heartRates: workout.validHeartRates)
     }
     
     private func maximumHeartRate(for workout: any WorkoutProtocol) -> UInt8? {
-        Calculation.calculateMaximumHeartRate(heartRates: workout.heartRates)
+        Calculation.calculateMaximumHeartRate(heartRates: workout.validHeartRates)
     }
     
     private func averageSpeed(for workout: any WorkoutProtocol) -> Measurement<UnitSpeed> {
@@ -175,12 +175,12 @@ public enum WorkoutMetric: CaseIterable, CustomStringConvertible, Sendable {
             distance: workout.distance,
             startDate: workout.startDate,
             endDate: workout.endDate ?? .now,
-            pauses: workout.pauses
+            pauses: workout.validPauses
         )
     }
     
     private func topSpeed(for workout: any WorkoutProtocol) -> Measurement<UnitSpeed>? {
-        Calculation.calculateTopSpeed(route: workout.route)
+        Calculation.calculateTopSpeed(route: workout.validRoute)
     }
     
     private func energyPerMinute(for workout: any WorkoutProtocol) -> Measurement<UnitEnergy>? {
@@ -188,13 +188,12 @@ public enum WorkoutMetric: CaseIterable, CustomStringConvertible, Sendable {
             energy: workout.energy,
             startDate: workout.startDate,
             endDate: workout.endDate,
-            pauses: workout.pauses
+            pauses: workout.validPauses
         )
     }
     
     private func elevation(for workout: any WorkoutProtocol) -> Calculation.ElevationTouple? {
-        let sortedRoute = workout.route.sorted(using: KeyPathComparator(\.timestamp))
-        return Calculation.calculateElevationData(from: sortedRoute)
+        Calculation.calculateElevationData(from: workout.validRoute)
     }
     
     public enum ValueRepresentation: Sendable, Hashable, Codable {

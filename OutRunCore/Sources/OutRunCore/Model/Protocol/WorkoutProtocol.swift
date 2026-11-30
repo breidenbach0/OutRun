@@ -54,4 +54,19 @@ public extension WorkoutProtocol {
     func serviceMapping(for identifier: String) -> SyncServiceMappingType? {
         serviceMappings.first { $0.serviceIdentifier == identifier }
     }
+
+    /// Route samples strictly within `[startDate, endDate)` (or `>= startDate` while active), sorted ascending.
+    var validRoute: [WorkoutRouteDataSampleType] {
+        Calculation.filterRouteSamples(route, startDate: startDate, endDate: endDate)
+    }
+
+    /// Heart-rate samples strictly within `[startDate, endDate)` (or `>= startDate` while active), sorted ascending.
+    var validHeartRates: [WorkoutHeartRateDataSampleType] {
+        Calculation.filterHeartRateSamples(heartRates, startDate: startDate, endDate: endDate)
+    }
+
+    /// Pauses dropped if inverted, clamped to workout bounds, and merged when overlapping/adjacent.
+    var validPauses: [RawWorkoutPause] {
+        Calculation.sanitizePauses(pauses, workoutStart: startDate, workoutEnd: endDate)
+    }
 }

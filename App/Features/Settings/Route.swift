@@ -23,7 +23,9 @@ enum SettingsPageRoute: RouteProtocol {
     
     case appleHealth
     case backup
+    case bluetoothSensors
     case cache
+    case endurain
     case profile
     case recording
     case theme
@@ -33,7 +35,9 @@ enum SettingsPageRoute: RouteProtocol {
         switch self {
         case .appleHealth: HealthSettingsScene()
         case .backup: BackupSettingsScene()
+        case .bluetoothSensors: BluetoothSensorsSettingsScene()
         case .cache: CacheSettingsScene()
+        case .endurain: EndurainSettingsScene()
         case .profile: ProfileScene()
         case .recording: RecordingSettingsScene()
         case .theme: ThemeSettingsScene()

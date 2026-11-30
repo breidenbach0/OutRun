@@ -18,88 +18,90 @@
 
 import OutRunCore
 import SwiftUI
-import UniformTypeIdentifiers
 
 private struct BackupExportModifier: ViewModifier {
-    
+
+    private struct SharePayload: Identifiable {
+        let id = UUID()
+        let directoryURL: URL
+        let itemURLs: [URL]
+    }
+
     @Environment(BackupService.self) private var backupService
     @Binding private var process: BackupProcess?
     @Binding private var isPresented: Bool
-    @State private var pendingBackup: (url: URL, message: String)?
+    @State private var sharePayload: SharePayload?
     private let workoutIds: Set<Workout.ID>?
     private let type: BackupType
-    
+
     init(workoutIds: Set<Workout.ID>?, type: BackupType, process: Binding<BackupProcess?>, isPresented: Binding<Bool>) {
         self.workoutIds = workoutIds
         self.type = type
         _process = process
         _isPresented = isPresented
     }
-    
+
     func body(content: Content) -> some View {
-        content.fileImporter(
-            isPresented: _isPresented,
-            allowedContentTypes: [.folder],
-            allowsMultipleSelection: false,
-            onCompletion: processResult
-        )
-        .alert("backup_export_warning_title", isPresented: pendingBackupIsPresented, presenting: pendingBackup) { pendingBackup in
-            Button("cancel", role: .cancel) {}
-            Button("continue_action") { backup(to: pendingBackup.url) }
-        } message: { pendingBackup in
-            Text(verbatim: pendingBackup.message)
-        }
-    }
-    
-    private var pendingBackupIsPresented: Binding<Bool> {
-        .init {
-            pendingBackup != nil
-        } set: { newValue in
-            guard !newValue else { return }
-            pendingBackup = nil
-        }
-    }
-    
-    private func processResult(_ result: Result<[URL], Error>) {
-        do {
-            guard let url = try result.get().first else { return }
-            let warnings = backupService.checkBackup(workoutIds, using: type)
-            if let firstWarning = warnings.first {
-                let message = if warnings.count > 1 {
-                    warnings.map { "• " + $0.message }.joined(separator: "\n")
-                } else {
-                    firstWarning.message
-                }
-                pendingBackup = (url, message)
-            } else {
-                backup(to: url)
+        content
+            .onChange(of: isPresented) { _, presented in
+                guard presented else { return }
+                isPresented = false
+                startTemporaryExportAndShare()
             }
-        } catch {
-            process = .exportFailed(error: error)
-        }
+            .sheet(item: $sharePayload, onDismiss: cleanupShareDirectory) { payload in
+                ShareSheet(items: payload.itemURLs) {
+                    sharePayload = nil
+                }
+                .presentationDetents([.medium, .large])
+                .ignoresSafeArea()
+            }
     }
-    
-    private func backup(to url: URL) {
+
+    private func startTemporaryExportAndShare() {
         Task {
-            guard url.startAccessingSecurityScopedResource() else { return }
-            defer { url.stopAccessingSecurityScopedResource() }
+            let exportDirectory = FileManager.default.temporaryDirectory
+                .appending(component: "PaceTrackExport-\(UUID().uuidString)", directoryHint: .isDirectory)
             process = .export(progress: .zero)
             do {
-                let (task, progressSequence) = backupService.backup(workoutIds, to: url, using: type)
+                try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)
+                let (task, progressSequence) = backupService.backup(workoutIds, to: exportDirectory, using: type)
                 for try await progress in progressSequence {
                     process = .export(progress: progress)
                 }
-                _ = try await task.value
-                process = .exportSucceeded
+                let resultURL = try await task.value
+                let itemURLs: [URL]
+                if resultURL.hasDirectoryPath {
+                    itemURLs = try FileManager.default.contentsOfDirectory(
+                        at: resultURL,
+                        includingPropertiesForKeys: nil,
+                        options: [.skipsHiddenFiles]
+                    )
+                } else {
+                    itemURLs = [resultURL]
+                }
+                process = nil
+                guard !itemURLs.isEmpty else {
+                    try? FileManager.default.removeItem(at: exportDirectory)
+                    process = .exportFailed(error: BackupServiceError.noDataToBackUp)
+                    return
+                }
+                sharePayload = SharePayload(directoryURL: exportDirectory, itemURLs: itemURLs)
             } catch {
+                try? FileManager.default.removeItem(at: exportDirectory)
                 process = .exportFailed(error: error)
             }
         }
     }
+
+    private func cleanupShareDirectory() {
+        guard let payload = sharePayload else { return }
+        sharePayload = nil
+        try? FileManager.default.removeItem(at: payload.directoryURL)
+    }
 }
 
 extension View {
-    
+
     @ViewBuilder
     func backupExport(
         _ workoutIds: Set<Workout.ID>? = .none,
@@ -109,7 +111,7 @@ extension View {
     ) -> some View {
         modifier(BackupExportModifier(workoutIds: workoutIds, type: type, process: process, isPresented: pickExportLocation))
     }
-    
+
     @ViewBuilder
     func backupExport(
         _ workoutIds: Set<Workout.ID>? = .none,

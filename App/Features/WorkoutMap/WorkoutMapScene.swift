@@ -53,7 +53,7 @@ struct WorkoutMapScene: View {
     private var routeSections: [RouteSection] {
         guard let sectionedRoute else { return [] }
         return sectionedRoute.enumerated().compactMap { index, section in
-            let coordinates = section.elements.map(\.coordinate)
+            let coordinates = CoordinateConverter.displayCoordinates(for: section.elements.map(\.coordinate))
             guard coordinates.count > 1 else { return nil }
             return RouteSection(id: index, active: section.category, coordinates: coordinates)
         }
@@ -225,13 +225,9 @@ struct WorkoutMapScene: View {
             guard let workout = try modelContext.fetch(descriptor).first else { return }
             guard let endDate = workout.endDate, workout.startDate < endDate else { return }
             let startDate = workout.startDate
-            let filteredSortedRoute = workout.route
-                .filter { $0.timestamp >= startDate && $0.timestamp <= endDate }
-                .sorted(using: KeyPathComparator(\.timestamp))
-            let filteredSortedHeartRates = workout.heartRates
-                .filter { $0.timestamp >= startDate && $0.timestamp <= endDate }
-                .sorted(using: KeyPathComparator(\.timestamp))
-            let sortedPauses = workout.pauses.sorted(using: KeyPathComparator(\.startDate))
+            let filteredSortedRoute = workout.validRoute
+            let filteredSortedHeartRates = workout.validHeartRates
+            let sortedPauses = workout.validPauses
             let routeSections = Calculation.calculateSectionedSamples(
                 from: filteredSortedRoute,
                 timestampKeyPath: \.timestamp,

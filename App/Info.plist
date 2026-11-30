@@ -2,9 +2,59 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>de.tadris.OutRun</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>pacetrack</string>
+			</array>
+		</dict>
+	</array>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>figure.run</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Start Running</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.agnoss.pacetrack.start.running</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>figure.outdoor.cycle</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Start Cycling</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.agnoss.pacetrack.start.cycling</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>figure.hiking</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Start Hiking</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.agnoss.pacetrack.start.hiking</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>figure.walk</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Start Walking</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.agnoss.pacetrack.start.walking</string>
+		</dict>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+		<string>audio</string>
+		<string>bluetooth-central</string>
 	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>

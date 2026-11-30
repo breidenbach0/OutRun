@@ -30,8 +30,9 @@ public struct WorkoutRouteMap: View {
             if showUserLocation {
                 UserAnnotation()
             }
-            if !coordinates.isEmpty {
-                MapPolyline(coordinates: coordinates, contourStyle: .geodesic)
+            let displayCoordinates = CoordinateConverter.displayCoordinates(for: coordinates)
+            if !displayCoordinates.isEmpty {
+                MapPolyline(coordinates: displayCoordinates, contourStyle: .geodesic)
                     .stroke(.tint, style: .init(lineWidth: 6, lineCap: .round, lineJoin: .round))
             }
         }
@@ -43,7 +44,7 @@ public struct WorkoutRouteMap: View {
     }
     
     public init(workout: any WorkoutProtocol, showUserLocation: Bool = false) {
-        self.init(coordinates: workout.route.map { $0.coordinate }, showUserLocation: showUserLocation)
+        self.init(coordinates: workout.validRoute.map(\.coordinate), showUserLocation: showUserLocation)
     }
 }
 

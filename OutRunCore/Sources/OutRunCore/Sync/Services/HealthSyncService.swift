@@ -562,7 +562,7 @@ public class HealthSyncService: SyncService {
     }
     
     private func initializeRouteBuilder(for workout: RawWorkout, from workoutBuilder: HKWorkoutBuilder) async -> HKWorkoutRouteBuilder? {
-        guard !workout.route.isEmpty, await isAuthorizedToWrite(.workoutRoute) else { return nil }
+        guard !workout.validRoute.isEmpty, await isAuthorizedToWrite(.workoutRoute) else { return nil }
         return workoutBuilder.seriesBuilder(for: .workoutRoute()) as? HKWorkoutRouteBuilder
     }
     
@@ -614,7 +614,7 @@ public class HealthSyncService: SyncService {
         // pause end date) Health throws an error on workout insertion. It treats this scenario as if two pause events came right after
         // another. Internally it probably messes up the order. To avoid this and since health does not distinguish between manual and
         // automatic pauses we merge adjacent pauses into one interval and sync them together.
-        let workoutPauseEvents = Calculation.calculateMergedPauseIntervals(from: workout.pauses).flatMap {[
+        let workoutPauseEvents = Calculation.calculateMergedPauseIntervals(from: workout.validPauses).flatMap {[
             HKWorkoutEvent(type: .pause, dateInterval: .init(start: $0.start, duration: .zero), metadata: .none),
             HKWorkoutEvent(type: .resume, dateInterval: .init(start: $0.end, duration: .zero), metadata: .none)
         ]}
@@ -623,14 +623,15 @@ public class HealthSyncService: SyncService {
     }
     
     private func addHeartRates(for workout: RawWorkout, to workoutBuilder: HKWorkoutBuilder) async throws {
-        guard !workout.heartRates.isEmpty, await isAuthorizedToWrite(.sampleHeartRate) else { return }
+        let validHeartRates = workout.validHeartRates
+        guard !validHeartRates.isEmpty, await isAuthorizedToWrite(.sampleHeartRate) else { return }
         let heartRateSampleBuilder = HKQuantitySeriesSampleBuilder(
             healthStore: healthStore,
             quantityType: .init(.heartRate),
             startDate: workout.startDate,
             device: .none
         )
-        for sample in workout.heartRates {
+        for sample in validHeartRates {
             let heartRateQuantity = HKQuantity(unit: .count().unitDivided(by: .minute()), doubleValue: Double(sample.heartRate))
             try heartRateSampleBuilder.insert(heartRateQuantity, at: sample.timestamp)
         }
@@ -639,8 +640,9 @@ public class HealthSyncService: SyncService {
     }
     
     private func addRouteData(for workout: RawWorkout, to routeBuilder: HKWorkoutRouteBuilder?) async throws {
-        guard let routeBuilder, !workout.route.isEmpty else { return }
-        let locations = workout.route.map(CLLocation.init)
+        let validRoute = workout.validRoute
+        guard let routeBuilder, !validRoute.isEmpty else { return }
+        let locations = validRoute.map(CLLocation.init)
         try await routeBuilder.insertRouteData(locations)
     }
     

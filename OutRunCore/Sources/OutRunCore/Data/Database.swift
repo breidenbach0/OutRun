@@ -101,6 +101,15 @@ actor Database: ModelActor {
         workout.lastEditDate = .now
         try modelContext.save()
     }
+
+    /// Adds a heart-rate sample (e.g., from a connected Bluetooth monitor) to an active workout.
+    func addHeartRateSample(_ sample: RawWorkoutHeartRateDataSample, toWorkoutWith identifier: UUID) throws {
+        let workout = try fetchWorkout(with: identifier)
+        guard workout.endDate == nil else { throw DatabaseError.workoutAlreadyFinished }
+        modelContext.insert(WorkoutHeartRateDataSample(from: sample, attachTo: workout))
+        workout.lastEditDate = .now
+        try modelContext.save()
+    }
     
     /// Finalizes a workout currently being recorded and saves or discards it based on the recorded distance.
     /// - returns: A `RawWorkout` representing the final recorded workout if the recorded distance is larger than zero, `nil` otherwise.
@@ -174,9 +183,14 @@ actor Database: ModelActor {
     
     private func stageInsert(of rawWorkout: RawWorkout) {
         let workout = Workout(from: rawWorkout)
+        let sanitizedPauses = Calculation.sanitizePauses(
+            rawWorkout.pauses,
+            workoutStart: rawWorkout.startDate,
+            workoutEnd: rawWorkout.endDate
+        )
         workout.route = rawWorkout.route.map { WorkoutRouteDataSample.init(from: $0) }
         workout.heartRates = rawWorkout.heartRates.map { WorkoutHeartRateDataSample(from: $0) }
-        workout.pauses = rawWorkout.pauses.map { WorkoutPause(from: $0) }
+        workout.pauses = sanitizedPauses.map { WorkoutPause(from: $0) }
         workout.events = rawWorkout.events.map { WorkoutEvent(from: $0) }
         workout.serviceMappings = rawWorkout.serviceMappings.map { SyncServiceMapping(from: $0) }
         modelContext.insert(workout)
@@ -477,9 +491,14 @@ actor Database: ModelActor {
             databaseWorkout.lastEditDate = workout.lastEditDate
             databaseWorkout.source = workout.source
             deleteChildren(of: databaseWorkout)
+            let sanitizedPauses = Calculation.sanitizePauses(
+                workout.pauses,
+                workoutStart: workout.startDate,
+                workoutEnd: workout.endDate
+            )
             databaseWorkout.route = workout.route.map { WorkoutRouteDataSample.init(from: $0) }
             databaseWorkout.heartRates = workout.heartRates.map { WorkoutHeartRateDataSample(from: $0) }
-            databaseWorkout.pauses = workout.pauses.map { WorkoutPause(from: $0) }
+            databaseWorkout.pauses = sanitizedPauses.map { WorkoutPause(from: $0) }
             databaseWorkout.events = workout.events.map { WorkoutEvent(from: $0) }
             databaseWorkout.serviceMappings = workout.serviceMappings.map { SyncServiceMapping(from: $0) }
             return databaseWorkout.id

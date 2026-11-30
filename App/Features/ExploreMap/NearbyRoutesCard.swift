@@ -24,6 +24,7 @@ struct NearbyRoutesCard: View {
 
     @Environment(UserPreferences.self) private var userPreferences
     @Environment(\.locale) private var locale
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     let routes: [NearbyRouteItem]
     @Binding var selectedRoute: NearbyRouteItem?
@@ -54,6 +55,7 @@ struct NearbyRoutesCard: View {
         .padding(.vertical, 12)
         .compatibleRegularGlassEffect(in: .rect(cornerRadius: .large))
         .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+        .frame(maxWidth: horizontalSizeClass == .regular ? 540 : .infinity)
         .confirmationDialog(
             "delete",
             isPresented: Binding(

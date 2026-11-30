@@ -27,4 +27,11 @@ extension UserPreferences {
         get { value(for: UserPreferenceKeys.openWorkoutAfterRecording, defaultValue: true) }
         set { setValue(newValue, for: UserPreferenceKeys.openWorkoutAfterRecording) }
     }
+
+    /// Indicates whether the screen stays awake while a workout recording is active.
+    /// The default value is `false`.
+    var keepScreenOnDuringRecording: Bool {
+        get { value(for: UserPreferenceKeys.keepScreenOnDuringRecording, defaultValue: false) }
+        set { setValue(newValue, for: UserPreferenceKeys.keepScreenOnDuringRecording) }
+    }
 }

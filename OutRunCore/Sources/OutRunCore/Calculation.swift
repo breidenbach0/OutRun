@@ -194,9 +194,71 @@ public enum Calculation {
         return pauses.filter { $0.duration >= safeMinimumDuration }
     }
     
+    /// Filters route samples to `[startDate, endDate)` (or `>= startDate` when `endDate` is nil), sorted ascending by timestamp.
+    public static func filterRouteSamples<S: WorkoutRouteDataSampleProtocol>(
+        _ route: [S],
+        startDate: Date,
+        endDate: Date?
+    ) -> [S] {
+        route
+            .filter { sample in
+                sample.timestamp >= startDate && (endDate.map { sample.timestamp < $0 } ?? true)
+            }
+            .sorted { $0.timestamp < $1.timestamp }
+    }
+
+    /// Filters heart-rate samples to `[startDate, endDate)` (or `>= startDate` when `endDate` is nil), sorted ascending by timestamp.
+    public static func filterHeartRateSamples<S: WorkoutHeartRateDataSampleProtocol>(
+        _ heartRates: [S],
+        startDate: Date,
+        endDate: Date?
+    ) -> [S] {
+        heartRates
+            .filter { sample in
+                sample.timestamp >= startDate && (endDate.map { sample.timestamp < $0 } ?? true)
+            }
+            .sorted { $0.timestamp < $1.timestamp }
+    }
+
+    /// Drops inverted pauses, clamps remaining pauses to the workout `[workoutStart, workoutEnd]` bounds,
+    /// and merges overlapping or adjacent pauses.
+    public static func sanitizePauses(
+        _ pauses: [any WorkoutPauseProtocol],
+        workoutStart: Date,
+        workoutEnd: Date?
+    ) -> [RawWorkoutPause] {
+        let clamped: [RawWorkoutPause] = pauses.compactMap { pause in
+            guard pause.endDate > pause.startDate else { return nil }
+            let start = max(workoutStart, pause.startDate)
+            let end = workoutEnd.map { min($0, pause.endDate) } ?? pause.endDate
+            guard end > start else { return nil }
+            return RawWorkoutPause(startDate: start, endDate: end, userInitiated: pause.userInitiated)
+        }
+        let sorted = clamped.sorted {
+            if $0.startDate != $1.startDate { return $0.startDate < $1.startDate }
+            return $0.endDate < $1.endDate
+        }
+        var merged: [RawWorkoutPause] = []
+        for pause in sorted {
+            if let last = merged.last, pause.startDate <= last.endDate {
+                merged[merged.count - 1] = RawWorkoutPause(
+                    startDate: last.startDate,
+                    endDate: max(last.endDate, pause.endDate),
+                    userInitiated: last.userInitiated || pause.userInitiated
+                )
+            } else {
+                merged.append(pause)
+            }
+        }
+        return merged
+    }
+
     /// Merges adjacent and overlapping pauses into continuous intervals, disregarding whether they were user initiated.
+    /// Inverted or zero-duration pauses (`endDate <= startDate`) are ignored safely.
     public static func calculateMergedPauseIntervals(from pauses: [any WorkoutPauseProtocol]) -> [DateInterval] {
-        let sortedPauses = pauses.sorted(using: KeyPathComparator(\.startDate))
+        let sortedPauses = pauses
+            .filter { $0.endDate > $0.startDate }
+            .sorted(using: KeyPathComparator(\.startDate))
         var intervals = [DateInterval]()
         for pause in sortedPauses {
             if let last = intervals.last, pause.startDate <= last.end {

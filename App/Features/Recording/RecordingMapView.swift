@@ -18,6 +18,7 @@
 
 import CoreLocation
 import MapKit
+import OutRunCore
 import SwiftUI
 
 struct RecordingMapView: UIViewRepresentable {
@@ -131,8 +132,11 @@ struct RecordingMapView: UIViewRepresentable {
                 mapView.removeOverlay(existing)
                 guidedPolyline = nil
             }
-            if coordinates.count > 1 {
-                let polyline = unsafe GuidedRoutePolyline(coordinates: coordinates, count: coordinates.count)
+            let display = (lastMapStyle?.usesCustomBaseTiles == true)
+                ? coordinates
+                : CoordinateConverter.displayCoordinates(for: coordinates)
+            if display.count > 1 {
+                let polyline = unsafe GuidedRoutePolyline(coordinates: display, count: display.count)
                 guidedPolyline = polyline
                 mapView.addOverlay(polyline, level: .aboveLabels)
             }
@@ -143,8 +147,11 @@ struct RecordingMapView: UIViewRepresentable {
                 mapView.removeOverlay(existing)
                 liveRoutePolyline = nil
             }
-            if coordinates.count > 1 {
-                let polyline = unsafe LiveRecordingPolyline(coordinates: coordinates, count: coordinates.count)
+            let display = (lastMapStyle?.usesCustomBaseTiles == true)
+                ? coordinates
+                : CoordinateConverter.displayCoordinates(for: coordinates)
+            if display.count > 1 {
+                let polyline = unsafe LiveRecordingPolyline(coordinates: display, count: display.count)
                 liveRoutePolyline = polyline
                 mapView.addOverlay(polyline, level: .aboveLabels)
             }

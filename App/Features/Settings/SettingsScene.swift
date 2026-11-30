@@ -137,6 +137,7 @@ struct SettingsScene: View {
             subpageButton("theme_settings", systemImage: "paintpalette.fill", route: .theme)
             subpageButton("unit_settings", systemImage: "ruler.fill", padding: nil, route: .units)
             subpageButton("recording_settings", systemImage: "record.circle", route: .recording)
+            subpageButton("bluetooth_sensors", systemImage: "antenna.radiowaves.left.and.right", route: .bluetoothSensors)
             subpageButton(
                 "apple_health",
                 route: SettingsPageRoute.appleHealth,
@@ -148,6 +149,7 @@ struct SettingsScene: View {
                     .padding(6)
                     .offset(x: 3, y: -3)
             }
+            subpageButton("Endurain", systemImage: "server.rack", route: .endurain)
             subpageButton("backup", systemImage: "document.fill", route: SettingsPageRoute.backup)
             subpageButton("cache", systemImage: "internaldrive.fill", route: SettingsPageRoute.cache)
         }
@@ -226,6 +228,7 @@ struct SettingsScene: View {
         Task {
             do {
                 try await core.reset()
+                core.syncService(EndurainSyncService.self)?.disconnect()
                 routeStore?.clearAll()
                 ExternalTileCache.clear()
             } catch {

@@ -80,7 +80,7 @@ public enum StaticWorkoutMapService {
     ) async throws -> UIImage? {
         try await generateImage(
             for: workout.id,
-            coordinates: workout.route.map(\.coordinate),
+            coordinates: workout.validRoute.map(\.coordinate),
             size: size,
             insets: insets,
             colorScheme: colorScheme,
@@ -185,7 +185,8 @@ public enum StaticWorkoutMapService {
         userInterfaceStyle: UIUserInterfaceStyle,
         tintColor: CGColor
     ) async throws -> UIImage? {
-        let route = MKPolyline(coordinates: coordinates, count: coordinates.count)
+        let displayCoordinates = CoordinateConverter.displayCoordinates(for: coordinates)
+        let route = MKPolyline(coordinates: displayCoordinates, count: displayCoordinates.count)
         let routeRect = route.boundingMapRect
         let mapRect = mapRect(forRoute: routeRect, size: size, insets: insets)
         let region = MKCoordinateRegion(mapRect)
@@ -205,11 +206,10 @@ public enum StaticWorkoutMapService {
                 context.cgContext.setLineCap(.round)
                 context.cgContext.setLineJoin(.round)
                 context.cgContext.setStrokeColor(tintColor)
-                context.cgContext.move(to: snapshot.point(for: coordinates[0]))
-                guard coordinates.count > 0 else { return }
-                let firstPoint = snapshot.point(for: coordinates[0])
+                guard !displayCoordinates.isEmpty else { return }
+                let firstPoint = snapshot.point(for: displayCoordinates[0])
                 context.cgContext.move(to: firstPoint)
-                for coordinate in coordinates.dropFirst() {
+                for coordinate in displayCoordinates.dropFirst() {
                     context.cgContext.addLine(to: snapshot.point(for: coordinate))
                 }
                 context.cgContext.strokePath()

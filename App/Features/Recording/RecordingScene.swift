@@ -30,14 +30,19 @@ struct RecordingScene<TopCenterContent: View>: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(OutRunCore.self) private var core
     @Environment(WorkoutRecorder.self) private var recorder
     @Environment(UserPreferences.self) private var userPreferences
     @Environment(Router.self) private var router
     @Environment(PlannedRouteStore.self) private var routeStore: PlannedRouteStore?
+    @Environment(AudioCueService.self) private var audioCueService: AudioCueService?
+    @Environment(BluetoothSensorManager.self) private var bluetoothManager: BluetoothSensorManager?
 
     @State private var keepUserCentered: Bool = true
     @State private var error: Error?
+    @State private var showDiscardedNoDistanceAlert: Bool = false
     @State private var permissionNoticeIsPresented: Bool = false
     @State private var showFollowRoutePicker: Bool = false
     @State private var finishedWorkoutID: Workout.ID?
@@ -162,6 +167,11 @@ struct RecordingScene<TopCenterContent: View>: View {
         .alert(error?.localizedDescription ?? .init(localized: "error"), isPresented: errorIsPresented) {
             Button("ok") {}
         }
+        .alert("recording_discarded_no_distance_title", isPresented: $showDiscardedNoDistanceAlert) {
+            Button("ok") {}
+        } message: {
+            Text("recording_discarded_no_distance_message")
+        }
     }
 
     @ViewBuilder
@@ -200,22 +210,37 @@ struct RecordingScene<TopCenterContent: View>: View {
 
             Spacer(minLength: 0)
 
-            if !keepUserCentered {
-                Button {
-                    withAnimation {
-                        keepUserCentered = true
+            HStack(spacing: .small) {
+                if userPreferences.audioCuesMode != .off, let audioCueService {
+                    Button {
+                        audioCueService.isMuted.toggle()
+                    } label: {
+                        Image(systemName: audioCueService.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(audioCueService.isMuted ? .secondary : userPreferences.appTheme.accentColor)
+                            .frame(width: 40, height: 40)
                     }
-                } label: {
-                    Image(systemName: "location.fill.viewfinder")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
+                    .compatibleRegularGlassEffect(in: .circle)
+                    .accessibilityLabel(audioCueService.isMuted ? "recording_audio_cues_unmute" : "recording_audio_cues_mute")
+                }
+
+                if !keepUserCentered {
+                    Button {
+                        withAnimation {
+                            keepUserCentered = true
+                        }
+                    } label: {
+                        Image(systemName: "location.fill.viewfinder")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .frame(width: 40, height: 40)
+                    }
+                    .compatibleRegularGlassEffect(in: .circle)
+                    .accessibilityLabel("center")
+                } else if userPreferences.audioCuesMode == .off || audioCueService == nil {
+                    Color.clear
                         .frame(width: 40, height: 40)
                 }
-                .compatibleRegularGlassEffect(in: .circle)
-                .accessibilityLabel("center")
-            } else {
-                Color.clear
-                    .frame(width: 40, height: 40)
             }
         }
         .padding(.horizontal, .regular)
@@ -273,9 +298,10 @@ struct RecordingScene<TopCenterContent: View>: View {
 
     @ViewBuilder
     private func informationCard() -> some View {
-        let verticalPadding: Spacing = if #available(iOS 26, *) { .large } else { .regular }
-        let recordingButtonPadding: Spacing? = if #available(iOS 26, *) { .small } else { .none }
-        VStack(spacing: .regular) {
+        let isCompactVertical = verticalSizeClass == .compact
+        let verticalPadding: Spacing = if #available(iOS 26, *), !isCompactVertical { .large } else { .regular }
+        let recordingButtonPadding: Spacing? = if #available(iOS 26, *), !isCompactVertical { .small } else { .none }
+        VStack(spacing: isCompactVertical ? .small : .regular) {
             HStack(spacing: .regular) {
                 Menu {
                     Picker("recording_workout_type", selection: workoutTypeBinding) {
@@ -345,7 +371,24 @@ struct RecordingScene<TopCenterContent: View>: View {
             }
             .monospacedDigit()
             .labeledContentStyle(.metric)
-            
+
+            if let bluetoothManager,
+               bluetoothManager.currentHeartRate != nil || bluetoothManager.currentCadence != nil {
+                HStack(spacing: .regular) {
+                    if let heartRate = bluetoothManager.currentHeartRate {
+                        Label("\(heartRate) BPM", systemImage: "heart.fill")
+                            .foregroundStyle(.red)
+                    }
+                    if let cadence = bluetoothManager.currentCadence {
+                        Label("\(cadence) RPM", systemImage: "metronome.fill")
+                            .foregroundStyle(userPreferences.appTheme.accentColor)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+            }
+
             RecordingButtons(
                 isRecording: recorder.status.isCollectingData,
                 isPaused: recorder.status == .paused(manual: true),
@@ -359,6 +402,7 @@ struct RecordingScene<TopCenterContent: View>: View {
         .padding(.horizontal, .large)
         .padding(.vertical, verticalPadding)
         .modifier(RecordingCardBackgroundModifier(isEmbeddedInTab: isEmbeddedInTab))
+        .frame(maxWidth: horizontalSizeClass == .regular || verticalSizeClass == .compact ? 520 : .infinity)
         .padding(.horizontal, isEmbeddedInTab ? Spacing.small.rawValue : 0)
         .padding(.bottom, isEmbeddedInTab ? Spacing.small.rawValue : 0)
     }
@@ -366,6 +410,18 @@ struct RecordingScene<TopCenterContent: View>: View {
     @ToolbarContentBuilder
     private func toolbarContent() -> some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
+            if userPreferences.audioCuesMode != .off, let audioCueService {
+                Button {
+                    audioCueService.isMuted.toggle()
+                } label: {
+                    Label(
+                        audioCueService.isMuted ? "recording_audio_cues_unmute" : "recording_audio_cues_mute",
+                        systemImage: audioCueService.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill"
+                    )
+                    .labelStyle(.iconOnly)
+                }
+                .tint(audioCueService.isMuted ? .secondary : userPreferences.appTheme.accentColor)
+            }
             if !keepUserCentered {
                 if isEmbeddedInTab {
                     keepUserCenteredButton
@@ -478,7 +534,10 @@ struct RecordingScene<TopCenterContent: View>: View {
     }
     
     private func endRecording() async throws {
-        guard let workoutID = try await recorder.endRecording()?.id else { return }
+        guard let workoutID = try await recorder.endRecording()?.id else {
+            showDiscardedNoDistanceAlert = true
+            return
+        }
         if userPreferences.openWorkoutAfterRecording {
             router.open([WorkoutDetailRoute(id: workoutID)])
         } else {

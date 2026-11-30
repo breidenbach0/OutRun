@@ -87,6 +87,20 @@ struct RecordingSettingsScene: View {
                 Toggle("recording_settings_pause_automatically", isOn: $userPreferences.pauseAutomatically)
             }
 
+            descriptiveSetting(description: "recording_settings_audio_cues_description") {
+                Picker(selection: $userPreferences.audioCuesMode) {
+                    ForEach(AudioCuesMode.allCases) { mode in
+                        Text(mode.titleKey).tag(mode)
+                    }
+                } label: {
+                    Text("recording_settings_audio_cues")
+                }
+            }
+
+            descriptiveSetting(description: "recording_settings_keep_screen_on_description") {
+                Toggle("recording_settings_keep_screen_on", isOn: $userPreferences.keepScreenOnDuringRecording)
+            }
+
             Toggle("recording_settings_open_workout_after_recording", isOn: $userPreferences.openWorkoutAfterRecording)
 
         }

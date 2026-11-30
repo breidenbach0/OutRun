@@ -22,4 +22,5 @@ import OutRunCore
 extension UserPreferenceKeys {
 
     static let openWorkoutAfterRecording = preferenceKey(for: "openWorkoutAfterRecording")
+    static let keepScreenOnDuringRecording = preferenceKey(for: "keepScreenOnDuringRecording")
 }

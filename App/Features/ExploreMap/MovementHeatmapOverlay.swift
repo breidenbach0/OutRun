@@ -19,6 +19,7 @@
 import CoreGraphics
 import CoreLocation
 import MapKit
+import OutRunCore
 
 final class MovementHeatmapOverlay: NSObject, MKOverlay, @unchecked Sendable {
 
@@ -48,7 +49,7 @@ final class MovementHeatmapOverlay: NSObject, MKOverlay, @unchecked Sendable {
             var maxX = -Double.greatestFiniteMagnitude
             var maxY = -Double.greatestFiniteMagnitude
 
-            for coord in simplified where CLLocationCoordinate2DIsValid(coord) {
+            for coord in CoordinateConverter.displayCoordinates(for: simplified) where CLLocationCoordinate2DIsValid(coord) {
                 let point = MKMapPoint(coord)
                 points.append(point)
                 minX = min(minX, point.x)

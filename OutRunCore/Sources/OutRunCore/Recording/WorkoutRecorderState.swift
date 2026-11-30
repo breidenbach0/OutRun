@@ -32,6 +32,8 @@ class WorkoutRecorderState {
     private static let minimumTimeDifference: TimeInterval = 0.5
     private static let maximumTimeDifference: TimeInterval = 10
     private static let minimumAutomaticPauseDuration: TimeInterval = 5
+    private static let recoveryGapDuration: TimeInterval = 15
+    private static let minimumRecoveryAccuracy: CLLocationDistance = 65
     
     private let logger = Logger(category: "WorkoutRecorderState")
     @ObservationIgnored private let userPreferences: UserPreferences
@@ -58,7 +60,9 @@ class WorkoutRecorderState {
     private var lastPauseStateChangeDate: Date?
     
     private(set) var route: [CLLocationCoordinate2D] = []
-    
+    private(set) var lastCompletedSplit: WorkoutSplit?
+
+    private var lastSplitActiveDuration: TimeInterval = .zero
     private var rollingDistance: Double = .zero
     private var rollingDuration: TimeInterval = .zero
     private var rollingSpeedSamples: [(addedDistance: Double, addedDuration: TimeInterval)] = []
@@ -125,6 +129,7 @@ class WorkoutRecorderState {
         lastStartDate = date
         lastResumeDate = date
         route = workout.route.map(\.coordinate)
+        lastCompletedSplit = nil
         // TODO: add restore of rollingDistance, rollingDuration and rollingSpeedSamples
         if let lastPause = workout.pauses.max(by: { $0.endDate < $1.endDate }) {
             let lastActiveDuration = Calculation.calculateActiveDuration(
@@ -134,6 +139,7 @@ class WorkoutRecorderState {
             ) ?? .zero
             activeDurationBeforeLastPause = lastActiveDuration
         }
+        lastSplitActiveDuration = activeDurationBeforeLastPause
         lastPauseStateChangeDate = date
         try transition(to: .recording)
     }
@@ -168,6 +174,8 @@ class WorkoutRecorderState {
         automaticallyPausedSince = nil
         lastPauseStateChangeDate = nil
         route.removeAll()
+        lastCompletedSplit = nil
+        lastSplitActiveDuration = .zero
         rollingDistance = .zero
         rollingDuration = .zero
         rollingSpeedSamples.removeAll()
@@ -183,15 +191,25 @@ class WorkoutRecorderState {
         guard status.isCollectingData,
               let location,
               location.timestamp > lastRecordedLocation?.timestamp ?? .distantPast,
-              location.horizontalAccuracy >= .zero,
-              location.horizontalAccuracy < userPreferences.requiredGPSAccuracy
+              location.horizontalAccuracy >= .zero
         else { return (nil, nil) }
+
+        let gapSinceLastSample = lastRecordedLocation.map { $0.timestamp.distance(to: location.timestamp) } ?? .infinity
+        let isRecoveringFromGap = lastRecordedLocation == nil || gapSinceLastSample >= Self.recoveryGapDuration
+        let effectiveRequiredAccuracy = isRecoveringFromGap
+            ? max(userPreferences.requiredGPSAccuracy * 2.5, Self.minimumRecoveryAccuracy)
+            : userPreferences.requiredGPSAccuracy
+        guard location.horizontalAccuracy < effectiveRequiredAccuracy else { return (nil, nil) }
+
         let pause = try updateAutomaticPause(basedOn: location)
         if let lastRecordedLocation {
             let distanceSinceLastSample = location.distance(from: lastRecordedLocation)
             let durationSinceLastSample = lastRecordedLocation.timestamp.distance(to: location.timestamp)
+            let effectiveMinimumDistance = isRecoveringFromGap
+                ? max(Self.minimumDistance, location.horizontalAccuracy * 0.5)
+                : Self.minimumDistance
             guard durationSinceLastSample >= Self.minimumTimeDifference
-                    && (distanceSinceLastSample > Self.minimumDistance || durationSinceLastSample > Self.maximumTimeDifference)
+                    && (distanceSinceLastSample > effectiveMinimumDistance || durationSinceLastSample > Self.maximumTimeDifference)
             else { return (nil, pause) }
         }
         var sample = RawWorkoutRouteDataSample(from: location)
@@ -215,8 +233,26 @@ class WorkoutRecorderState {
         if index > .zero { rollingSpeedSamples.removeFirst(index) }
         rollingDistance = newRollingDistance
         rollingDuration = newRollingDuration
-        let newDistance = distance + addedDistance
+        let oldDistance = distance
+        let newDistance = oldDistance + addedDistance
         distance = newDistance
+
+        let splitLength: Double = userPreferences.safeDistanceUnit() == .miles ? 1609.344 : 1000.0
+        let oldSplitIndex = Int(floor(oldDistance / splitLength))
+        let newSplitIndex = Int(floor(newDistance / splitLength))
+        if newSplitIndex > oldSplitIndex {
+            let activeAtSplit = activeDurationBeforeLastPause + max(0, lastResumeDate?.distance(to: location.timestamp) ?? 0)
+            let splitDuration = max(0, activeAtSplit - lastSplitActiveDuration)
+            lastSplitActiveDuration = activeAtSplit
+            lastCompletedSplit = WorkoutSplit(
+                number: newSplitIndex,
+                length: splitLength,
+                splitDuration: splitDuration,
+                totalDistance: newDistance,
+                date: location.timestamp
+            )
+        }
+
         return (sample, pause)
     }
     
@@ -229,10 +265,19 @@ class WorkoutRecorderState {
             logger.info("Ending automatic pause as it no longer applies.")
             return try resume(manual: false, on: location.timestamp)
         }
-        guard location.speed >= .zero else { return nil }
-        if automaticallyPausedSince == nil, location.speed < thresholds.pauseThreshold {
+        let speed: CLLocationSpeed
+        if location.speed >= .zero {
+            speed = location.speed
+        } else if automaticallyPausedSince != nil, let previous = lastRecordedLocation {
+            let duration = previous.timestamp.distance(to: location.timestamp)
+            speed = (duration > 0 && duration <= 30) ? location.distance(from: previous) / duration : -1
+        } else {
+            speed = -1
+        }
+        guard speed >= .zero else { return nil }
+        if automaticallyPausedSince == nil, speed < thresholds.pauseThreshold {
             return try pause(manual: false, on: location.timestamp)
-        } else if automaticallyPausedSince != nil, location.speed > thresholds.resumeThreshold {
+        } else if automaticallyPausedSince != nil, speed > thresholds.resumeThreshold {
             return try resume(manual: false, on: location.timestamp)
         }
         return nil

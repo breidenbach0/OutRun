@@ -30,13 +30,20 @@ class LocationService: NSObject, @MainActor CLLocationManagerDelegate {
     private let logger = Logger(category: "LocationService")
     private let dateFormat = Date.ISO8601FormatStyle(includingFractionalSeconds: true, timeZone: Calendar.current.timeZone)
     private let locationManager: CLLocationManager
+    private let locationContinuation: AsyncStream<CLLocation>.Continuation
+    let locationUpdates: AsyncStream<CLLocation>
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
-    
+    @ObservationIgnored private var watchdogTask: Task<Void, Never>?
+    @ObservationIgnored private var lastLocationCallbackDate: Date?
+
     var status: Status = .initializing
     var mode: Mode
     var location: CLLocation?
     
     init(mode: Mode = .idle) async {
+        let (stream, continuation) = AsyncStream.makeStream(of: CLLocation.self, bufferingPolicy: .unbounded)
+        self.locationUpdates = stream
+        self.locationContinuation = continuation
         self.mode = mode
         locationManager = .init()
         super.init()
@@ -53,16 +60,32 @@ class LocationService: NSObject, @MainActor CLLocationManagerDelegate {
         if status.isReceivingLocations {
             locationManager.startUpdatingLocation()
             logger.info("Location updates were requested after initialization.")
+            if mode == .recording {
+                startRecordingWatchdog()
+            }
         }
     }
     
     func changeMode(to newMode: Mode) {
-        guard self.mode != newMode else { return }
-        logger.info("Changing mode to \(newMode.debugDescription).")
-        mode = newMode
+        let modeChanged = self.mode != newMode
+        if modeChanged {
+            logger.info("Changing mode to \(newMode.debugDescription).")
+            mode = newMode
+        }
+        locationManager.desiredAccuracy = kCLLocationAccuracyBest
+        locationManager.pausesLocationUpdatesAutomatically = false
         locationManager.distanceFilter = mode.distanceFilter
         locationManager.allowsBackgroundLocationUpdates = mode.allowsBackgroundLocationUpdates
         changeStatus(to: mode.correspondingStatus)
+        if mode == .recording, status.isReceivingLocations {
+            locationManager.startUpdatingLocation()
+            if let location, abs(location.timestamp.timeIntervalSinceNow) < 5 {
+                locationContinuation.yield(location)
+            }
+            startRecordingWatchdog()
+        } else if mode == .idle {
+            stopRecordingWatchdog()
+        }
     }
     
     func requestAuthorization() throws(LocationServiceError) {
@@ -92,8 +115,12 @@ class LocationService: NSObject, @MainActor CLLocationManagerDelegate {
         if !oldStatus.isReceivingLocations && status.isReceivingLocations {
             locationManager.startUpdatingLocation()
             logger.info("Location updates were requested.")
+            if mode == .recording {
+                startRecordingWatchdog()
+            }
         } else if oldStatus.isReceivingLocations && !status.isReceivingLocations {
             locationManager.stopUpdatingLocation()
+            stopRecordingWatchdog()
             logger.info("Stop of location updates was requested.")
         }
         if case .failed(let error) = status {
@@ -113,14 +140,45 @@ class LocationService: NSObject, @MainActor CLLocationManagerDelegate {
         }
     }
     
+    private func startRecordingWatchdog() {
+        stopRecordingWatchdog()
+        lastLocationCallbackDate = .now
+        watchdogTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                guard !Task.isCancelled, let self, self.mode == .recording, self.status.isReceivingLocations else { break }
+                let silenceDuration = self.lastLocationCallbackDate.map { Date.now.timeIntervalSince($0) } ?? 15
+                if silenceDuration >= 15 {
+                    self.logger.warning("Location updates stalled for \(Int(silenceDuration))s during recording; cycling updates.")
+                    self.locationManager.stopUpdatingLocation()
+                    self.locationManager.startUpdatingLocation()
+                    self.lastLocationCallbackDate = .now
+                }
+            }
+        }
+    }
+
+    private func stopRecordingWatchdog() {
+        watchdogTask?.cancel()
+        watchdogTask = nil
+    }
+
     // MARK: CLLocationManagerDelegate
     
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        lastLocationCallbackDate = .now
         for location in locations {
             self.location = location
+            locationContinuation.yield(location)
             let formattedTimestamp = location.timestamp.formatted(dateFormat)
             logger.info("Recieved new location for \(formattedTimestamp, privacy: .public).")
         }
+    }
+
+    func locationManagerDidPauseLocationUpdates(_ manager: CLLocationManager) {
+        guard mode == .recording, status.isReceivingLocations else { return }
+        logger.warning("CoreLocation paused updates during recording; restarting immediately.")
+        manager.startUpdatingLocation()
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {

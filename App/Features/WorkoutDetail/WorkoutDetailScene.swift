@@ -92,6 +92,8 @@ struct WorkoutDetailScene: View {
                     metadataSection
                     actionSection
                 }
+                .frame(maxWidth: 820)
+                .frame(maxWidth: .infinity)
                 .animation(.default, value: serviceMappingsSignature)
                 .animation(.default, value: syncOptions)
                 .backgroundStyle(Color(.secondarySystemGroupedBackground))
@@ -123,19 +125,19 @@ struct WorkoutDetailScene: View {
             await loadSyncOptions()
         }
         .task(id: derivedValuesSignature) {
-            let sortedPauses = workout.pauses.sorted(using: KeyPathComparator(\.startDate, order: .forward))
-            let sortedRoute = workout.route.sorted(using: KeyPathComparator(\.timestamp, order: .forward))
+            let validPauses = workout.validPauses
+            let validRoute = workout.validRoute
             let sectionedRoute = Calculation.calculateSectionedSamples(
-                from: sortedRoute,
+                from: validRoute,
                 timestampKeyPath: \.timestamp,
-                pauses: sortedPauses
+                pauses: validPauses
             )
             self.sectionedRoute = sectionedRoute
-            let sortedHeartRates = workout.heartRates.sorted(using: KeyPathComparator(\.timestamp, order: .forward))
+            let validHeartRates = workout.validHeartRates
             self.sectionedHeartRates = Calculation.calculateSectionedSamples(
-                from: sortedHeartRates,
+                from: validHeartRates,
                 timestampKeyPath: \.timestamp,
-                pauses: sortedPauses
+                pauses: validPauses
             )
             self.routeCoordinates = sectionedRoute.flatMap(\.elements).map(\.coordinate)
             self.sectionedAltitudes = Calculation.calculateSectionedValues(

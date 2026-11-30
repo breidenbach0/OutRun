@@ -25,6 +25,8 @@ extension WorkoutSource {
         switch self {
         case .syncService(HealthSyncService.identifier):
             .init(localized: "workout_source_apple_health")
+        case .syncService(EndurainSyncService.serviceIdentifier):
+            "Endurain"
         default:
             description
         }
@@ -34,6 +36,8 @@ extension WorkoutSource {
         switch self {
         case .syncService(HealthSyncService.identifier):
             .init(localized: "workout_source_apple_health_short")
+        case .syncService(EndurainSyncService.serviceIdentifier):
+            "Endurain"
         default:
             localized
         }

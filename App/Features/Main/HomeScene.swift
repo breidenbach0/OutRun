@@ -29,6 +29,7 @@ struct HomeScene: View {
     @Environment(Router.self) private var router
     @Environment(RouterNode.self) private var node
     @Environment(\.self) private var environment
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Query private var finishedWorkouts: [Workout]
     @State private var largeTitleVisible: Bool?
     @State private var selectedWorkoutTypeFilter: WorkoutType?
@@ -63,6 +64,8 @@ struct HomeScene: View {
                         }
                     }
                 }
+                .frame(maxWidth: horizontalSizeClass == .regular ? 900 : .infinity)
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, .regular)
                 .frame(height: displayedWorkouts.isEmpty ? proxy.frame(in: .local).height : .none)
             }
@@ -116,11 +119,34 @@ struct HomeScene: View {
     }
 
     @ViewBuilder private var workoutCards: some View {
-        ForEach(displayedWorkouts) { workout in
-            let isFirstCard = workout.id == displayedWorkouts.first?.id
-            WorkoutCard(workout: workout)
-                .workoutCardStyle(isFirstCard ? AnyWorkoutCardStyle(.latest) : AnyWorkoutCardStyle(.list))
-                .onTapGesture { showWorkoutDetailScene(for: workout.id) }
+        if let firstWorkout = displayedWorkouts.first {
+            WorkoutCard(workout: firstWorkout)
+                .workoutCardStyle(AnyWorkoutCardStyle(.latest))
+                .onTapGesture { showWorkoutDetailScene(for: firstWorkout.id) }
+        }
+        let remaining = Array(displayedWorkouts.dropFirst())
+        if !remaining.isEmpty {
+            if horizontalSizeClass == .regular {
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible(), spacing: Spacing.regular.rawValue),
+                        GridItem(.flexible(), spacing: Spacing.regular.rawValue),
+                    ],
+                    spacing: Spacing.regular.rawValue
+                ) {
+                    ForEach(remaining) { workout in
+                        WorkoutCard(workout: workout)
+                            .workoutCardStyle(AnyWorkoutCardStyle(.list))
+                            .onTapGesture { showWorkoutDetailScene(for: workout.id) }
+                    }
+                }
+            } else {
+                ForEach(remaining) { workout in
+                    WorkoutCard(workout: workout)
+                        .workoutCardStyle(AnyWorkoutCardStyle(.list))
+                        .onTapGesture { showWorkoutDetailScene(for: workout.id) }
+                }
+            }
         }
     }
 

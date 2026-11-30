@@ -61,6 +61,8 @@ struct CalendarScene: View {
                     }
                 }
             }
+            .frame(maxWidth: 700)
+            .frame(maxWidth: .infinity)
         }
         .background()
         .defaultScrollAnchor(.bottom)

@@ -49,6 +49,8 @@ public class WorkoutRecorder {
     public private(set) var energy: Measurement<UnitEnergy>
     public private(set) var speed: Measurement<UnitSpeed>
     public private(set) var route: [CLLocationCoordinate2D]
+    public private(set) var lastCompletedSplit: WorkoutSplit?
+    public private(set) var recordedSampleCount: Int = 0
     /// The authorization status of every permission listed in ``neededPermissions``.
     public private(set) var permissionStatuses: [WorkoutRecorderPermission: PermissionStatus]
     /// Indicates the data types that are currently not recorded due to an internal failure. This information should be communicated to the
@@ -84,7 +86,10 @@ public class WorkoutRecorder {
         self.duration = await state.activeDuration
         self.energy = await state.energyMeasurement
         self.speed = await state.speedMeasurement
-        self.route = await state.route
+        let initialRoute = await state.route
+        self.route = initialRoute
+        self.lastCompletedSplit = await state.lastCompletedSplit
+        self.recordedSampleCount = initialRoute.count
         let locationPermissionStatus = locationService.status.permissionStatus
         let altitudePermissionStatus = await altitudeService?.status.permissionStatus
         let stepPermissionStatus = await stepService?.status.permissionStatus
@@ -128,7 +133,11 @@ public class WorkoutRecorder {
         startStatePropertyUpdates(of: \.activeDuration) { $0.duration = $1 }.eraseToAnyCancellable().store(in: &cancellables)
         startStatePropertyUpdates(of: \.energyMeasurement) { $0.energy = $1 }.eraseToAnyCancellable().store(in: &cancellables)
         startStatePropertyUpdates(of: \.speedMeasurement) { $0.speed = $1 }.eraseToAnyCancellable().store(in: &cancellables)
-        startStatePropertyUpdates(of: \.route) { $0.route = $1 }.eraseToAnyCancellable().store(in: &cancellables)
+        startStatePropertyUpdates(of: \.route) {
+            $0.route = $1
+            $0.recordedSampleCount = $1.count
+        }.eraseToAnyCancellable().store(in: &cancellables)
+        startStatePropertyUpdates(of: \.lastCompletedSplit) { $0.lastCompletedSplit = $1 }.eraseToAnyCancellable().store(in: &cancellables)
         await MainActor.run { self.cancellables = cancellables }
     }
     
@@ -161,7 +170,7 @@ public class WorkoutRecorder {
     }
     
     private func startLocationUpdates() -> Task<Void, Never> {
-        let locationStream = Perceptions { [locationService] in locationService.location }.buffer(policy: .unbounded)
+        let locationStream = locationService.locationUpdates
         return Task { [weak self] in
             for await location in locationStream where !Task.isCancelled {
                 guard let self else { return }
@@ -410,6 +419,18 @@ public class WorkoutRecorder {
             state.changeWorkoutType(to: oldType)
             let description = (error as CustomDebugStringConvertible).debugDescription
             logger.error("Failed to update type of workout with identifier \(identifier) to \(type.debugDescription): \(description).")
+        }
+    }
+
+    /// Records a heart-rate sample (e.g., from a connected Bluetooth monitor) to the active workout.
+    @BackgroundActor
+    public func recordHeartRateSample(_ heartRate: UInt8, at date: Date = .now) async {
+        guard state.status.isCollectingData, let identifier = state.workoutIdentifier else { return }
+        let sample = RawWorkoutHeartRateDataSample(heartRate: heartRate, timestamp: date)
+        do {
+            try await database.addHeartRateSample(sample, toWorkoutWith: identifier)
+        } catch {
+            logger.error("Failed to save heart-rate sample: \((error as CustomDebugStringConvertible).debugDescription).")
         }
     }
 }
