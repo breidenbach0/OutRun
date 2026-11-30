@@ -31,26 +31,40 @@ struct HomeScene: View {
     @Environment(\.self) private var environment
     @Query private var finishedWorkouts: [Workout]
     @State private var largeTitleVisible: Bool?
+    @State private var selectedWorkoutTypeFilter: WorkoutType?
 
     private var userName: String { core.user?.name ?? .init(localized: "user_name_fallback") }
     private var healthSyncService: HealthSyncService? { core.syncService(HealthSyncService.self) }
+
+    private var availableWorkoutTypes: Set<WorkoutType> {
+        Set(finishedWorkouts.map(\.type))
+    }
+
+    private var filteredWorkouts: [Workout] {
+        guard let selectedWorkoutTypeFilter else { return finishedWorkouts }
+        return finishedWorkouts.filter { $0.type == selectedWorkoutTypeFilter }
+    }
+
+    private var displayedWorkouts: ArraySlice<Workout> {
+        filteredWorkouts.prefix(13)
+    }
 
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
                 container {
                     listGreetingView
-                    if finishedWorkouts.isEmpty {
+                    if displayedWorkouts.isEmpty {
                         emptyWorkoutsView.frame(maxHeight: .infinity)
                     } else {
                         workoutCards
-                        if finishedWorkouts.count > 3 {
+                        if filteredWorkouts.count > 3 {
                             calendarLink
                         }
                     }
                 }
                 .padding(.horizontal, .regular)
-                .frame(height: finishedWorkouts.isEmpty ? proxy.frame(in: .local).height : .none)
+                .frame(height: displayedWorkouts.isEmpty ? proxy.frame(in: .local).height : .none)
             }
         }
         .backgroundStyle(Color(.secondarySystemGroupedBackground))
@@ -69,6 +83,11 @@ struct HomeScene: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(content: toolbarContent)
+        .onChange(of: availableWorkoutTypes) { _, newAvailable in
+            if let selected = selectedWorkoutTypeFilter, !newAvailable.contains(selected) {
+                selectedWorkoutTypeFilter = nil
+            }
+        }
     }
 
     @ViewBuilder private var greetingView: some View {
@@ -88,16 +107,17 @@ struct HomeScene: View {
     }
 
     @ViewBuilder private var emptyWorkoutsView: some View {
-        Image(userPreferences.appTheme.emptyStateIllustrationName)
+        Image(userPreferences.appTheme.emptyStateIllustrationName(for: core.user?.sex))
             .resizable()
             .aspectRatio(contentMode: .fit)
             .padding(.extraLarge)
             .animation(.easeInOut(duration: 0.25), value: userPreferences.appTheme)
+            .animation(.easeInOut(duration: 0.25), value: core.user?.sex)
     }
 
     @ViewBuilder private var workoutCards: some View {
-        ForEach(finishedWorkouts) { workout in
-            let isFirstCard = workout.id == finishedWorkouts.first?.id
+        ForEach(displayedWorkouts) { workout in
+            let isFirstCard = workout.id == displayedWorkouts.first?.id
             WorkoutCard(workout: workout)
                 .workoutCardStyle(isFirstCard ? AnyWorkoutCardStyle(.latest) : AnyWorkoutCardStyle(.list))
                 .onTapGesture { showWorkoutDetailScene(for: workout.id) }
@@ -127,6 +147,44 @@ struct HomeScene: View {
 
     @ToolbarContentBuilder
     private func toolbarContent() -> some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Menu {
+                Button {
+                    selectedWorkoutTypeFilter = nil
+                } label: {
+                    if selectedWorkoutTypeFilter == nil && !availableWorkoutTypes.isEmpty {
+                        Label("map_filter_all", systemImage: "checkmark")
+                    } else {
+                        Text("map_filter_all")
+                    }
+                }
+                .disabled(availableWorkoutTypes.isEmpty)
+
+                Divider()
+
+                ForEach(WorkoutType.allCases, id: \.rawValue) { type in
+                    let hasWorkouts = availableWorkoutTypes.contains(type)
+                    Button {
+                        selectedWorkoutTypeFilter = selectedWorkoutTypeFilter == type ? nil : type
+                    } label: {
+                        if selectedWorkoutTypeFilter == type {
+                            Label(type.description, systemImage: "checkmark")
+                        } else {
+                            Text(type.description)
+                        }
+                    }
+                    .disabled(!hasWorkouts)
+                }
+            } label: {
+                Label(
+                    "filter",
+                    systemImage: selectedWorkoutTypeFilter == nil
+                        ? "line.3.horizontal.decrease.circle"
+                        : "line.3.horizontal.decrease.circle.fill"
+                )
+            }
+            .tint(selectedWorkoutTypeFilter != nil ? userPreferences.appTheme.accentColor : .primary)
+        }
         ToolbarItem(placement: .topBarTrailing) {
             if healthSyncService?.userShouldBePromptedForAuth == true {
                 let button = Button(action: showSettingsScene) {
@@ -152,7 +210,7 @@ struct HomeScene: View {
 
     @ViewBuilder
     private func container(@ViewBuilder _ content: () -> some View) -> some View {
-        if finishedWorkouts.isEmpty {
+        if displayedWorkouts.isEmpty {
             VStack(spacing: .regular, content: content)
         } else {
             LazyVStack(spacing: .regular, content: content)
@@ -164,7 +222,6 @@ struct HomeScene: View {
             predicate: #Predicate<Workout> { $0.endDate != nil },
             sortBy: [SortDescriptor(\.startDate, order: .reverse)]
         )
-        descriptor.fetchLimit = 13
         descriptor.propertiesToFetch = [\.rawType, \.startDate, \.endDate, \.distance, \.energy]
         descriptor.relationshipKeyPathsForPrefetching = [\.pauses]
         self._finishedWorkouts = Query(descriptor)

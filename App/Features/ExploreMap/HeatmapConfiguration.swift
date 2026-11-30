@@ -96,6 +96,16 @@ enum HeatmapPalette: String, CaseIterable, Identifiable, Hashable, Codable, Send
         }
     }
 
+    func emptyStateIllustrationName(for sex: Sex?) -> String {
+        guard sex == .female else { return emptyStateIllustrationName }
+        switch self {
+        case .emerald: return "illustration_emerald_female"
+        case .ice: return "illustration_ice_female"
+        case .electric: return "illustration_electric_female"
+        case .fire: return "illustration_fire_female"
+        }
+    }
+
     var titleKey: LocalizedStringKey {
         switch self {
         case .fire: "map_palette_fire"
