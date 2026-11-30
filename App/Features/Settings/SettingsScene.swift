@@ -228,7 +228,6 @@ struct SettingsScene: View {
                 try await core.reset()
                 routeStore?.clearAll()
                 ExternalTileCache.clear()
-                UserDefaults.standard.removeObject(forKey: "recording_map_style")
             } catch {
                 resetError = error
             }

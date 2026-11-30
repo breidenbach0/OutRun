@@ -41,21 +41,9 @@ struct RecordingScene<TopCenterContent: View>: View {
     @State private var permissionNoticeIsPresented: Bool = false
     @State private var showFollowRoutePicker: Bool = false
     @State private var finishedWorkoutID: Workout.ID?
-    @AppStorage("recording_map_style") private var mapStyleRawValue: String = ExploreMapStyle.standard.rawValue
 
     private let isEmbeddedInTab: Bool
     private let topCenterContent: () -> TopCenterContent
-
-    private var mapStyle: ExploreMapStyle {
-        ExploreMapStyle(rawValue: mapStyleRawValue) ?? .standard
-    }
-
-    private var mapStyleBinding: Binding<ExploreMapStyle> {
-        Binding(
-            get: { mapStyle },
-            set: { mapStyleRawValue = $0.rawValue }
-        )
-    }
 
     private let reviewRequestWorkoutThreshold = 3
     
@@ -119,7 +107,7 @@ struct RecordingScene<TopCenterContent: View>: View {
                     keepUserCentered: $keepUserCentered,
                     route: recorder.route,
                     guidedRoute: routeStore?.activeGuidedRoute?.coordinates ?? [],
-                    mapStyle: mapStyle,
+                    mapStyle: userPreferences.mapStyle,
                     accentColor: userPreferences.appTheme.uiAccentColor
                 )
                 .ignoresSafeArea()
@@ -129,7 +117,7 @@ struct RecordingScene<TopCenterContent: View>: View {
                     keepUserCentered: $keepUserCentered,
                     route: recorder.route,
                     guidedRoute: routeStore?.activeGuidedRoute?.coordinates ?? [],
-                    mapStyle: mapStyle,
+                    mapStyle: userPreferences.mapStyle,
                     accentColor: userPreferences.appTheme.uiAccentColor
                 )
                 .toolbar(content: toolbarContent)
@@ -147,10 +135,20 @@ struct RecordingScene<TopCenterContent: View>: View {
         }
         .modifier(RecordingBottomCardModifier(isEmbeddedInTab: isEmbeddedInTab, cardContent: informationCard))
         .overlay {
-            if permissionNoticeIsPresented {
+            if !isEmbeddedInTab, permissionNoticeIsPresented {
                 RecordingPermissionNotice(dismiss: dismissPermissionNotice)
                     .transition(.opacity)
             }
+        }
+        .sheet(isPresented: Binding(
+            get: { isEmbeddedInTab && permissionNoticeIsPresented },
+            set: { permissionNoticeIsPresented = $0 }
+        )) {
+            NavigationStack {
+                RecordingPermissionNotice(dismiss: dismissPermissionNotice)
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+            .presentationDragIndicator(.visible)
         }
         .onChange(of: requiredPermissionsMissing, initial: true) { _, isMissing in
             guard isMissing else { return }
@@ -202,39 +200,23 @@ struct RecordingScene<TopCenterContent: View>: View {
 
             Spacer(minLength: 0)
 
-            HStack(spacing: 0) {
-                if !keepUserCentered {
-                    Button {
-                        withAnimation {
-                            keepUserCentered = true
-                        }
-                    } label: {
-                        Image(systemName: "location.fill.viewfinder")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .frame(width: 40, height: 40)
-                    }
-                    .accessibilityLabel("center")
-
-                    Divider()
-                        .frame(height: 20)
-                }
-
-                Menu {
-                    Picker("workout_map_style", selection: mapStyleBinding) {
-                        ForEach(ExploreMapStyle.allCases) { style in
-                            Label(style.titleKey, systemImage: style.systemImage).tag(style)
-                        }
+            if !keepUserCentered {
+                Button {
+                    withAnimation {
+                        keepUserCentered = true
                     }
                 } label: {
-                    Image(systemName: mapStyle.systemImage)
+                    Image(systemName: "location.fill.viewfinder")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
                         .frame(width: 40, height: 40)
                 }
-                .accessibilityLabel("workout_map_style")
+                .compatibleRegularGlassEffect(in: .circle)
+                .accessibilityLabel("center")
+            } else {
+                Color.clear
+                    .frame(width: 40, height: 40)
             }
-            .compatibleRegularGlassEffect(in: .capsule)
         }
         .padding(.horizontal, .regular)
         .padding(.top, .small)
@@ -393,7 +375,6 @@ struct RecordingScene<TopCenterContent: View>: View {
                         .labelStyle(.titleAndIcon)
                 }
             }
-            mapStyleMenu
         }
         if isEmbeddedInTab {
             if recorder.status.isCollectingData {
@@ -442,20 +423,6 @@ struct RecordingScene<TopCenterContent: View>: View {
         }
     }
     
-    @ViewBuilder private var mapStyleMenu: some View {
-        Menu {
-            Picker("workout_map_style", selection: mapStyleBinding) {
-                ForEach(ExploreMapStyle.allCases) { style in
-                    Label(style.titleKey, systemImage: style.systemImage).tag(style)
-                }
-            }
-        } label: {
-            Label("workout_map_style", systemImage: mapStyle.systemImage)
-                .labelStyle(.iconOnly)
-                .tint(.primary)
-        }
-    }
-
     @ViewBuilder private var keepUserCenteredButton: some View {
         let button = Button {
             withAnimation {

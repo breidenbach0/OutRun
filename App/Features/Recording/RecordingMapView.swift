@@ -70,6 +70,7 @@ struct RecordingMapView: UIViewRepresentable {
         }
 
         if keepUserCentered, mapView.userTrackingMode != .follow {
+            coordinator.requestAuthorizationIfNeeded()
             coordinator.isProgrammaticTrackingChange = true
             mapView.setUserTrackingMode(.follow, animated: true)
             coordinator.isProgrammaticTrackingChange = false
@@ -89,6 +90,13 @@ struct RecordingMapView: UIViewRepresentable {
         var lastGuidedSignature: String?
         var lastRouteSignature: String?
         var isProgrammaticTrackingChange = false
+        private let locationManager = CLLocationManager()
+
+        func requestAuthorizationIfNeeded() {
+            if locationManager.authorizationStatus == .notDetermined {
+                locationManager.requestWhenInUseAuthorization()
+            }
+        }
 
         var baseTileOverlay: CustomURLTileOverlay?
         fileprivate var guidedPolyline: GuidedRoutePolyline?

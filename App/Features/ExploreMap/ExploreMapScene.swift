@@ -29,16 +29,17 @@ struct ExploreMapScene: View {
     @Environment(UserPreferences.self) private var userPreferences
     @Environment(Router.self) private var router
     @Environment(RouterNode.self) private var node
+    @Environment(\.openURL) private var openURL
     @Query private var finishedWorkouts: [Workout]
 
     @State private var heatmapSettings = HeatmapFilterSettings()
-    @State private var mapStyle: ExploreMapStyle = .standard
     @State private var isNearbyCardExpanded: Bool = false
     @State private var selectedRoute: NearbyRouteItem?
     @State private var mapCenterCoordinate: CLLocationCoordinate2D?
     @State private var cameraCommand: ExploreMapCameraCommand?
     @State private var showHeatmapFilters: Bool = false
     @State private var showRouteImporter: Bool = false
+    @State private var showLocationDeniedAlert: Bool = false
     @State private var exportedRouteFile: ExportedRouteFile?
     @State private var transferError: Error?
 
@@ -128,7 +129,7 @@ struct ExploreMapScene: View {
             heatmapSettings: effectiveHeatmapSettings,
             nearbyRoutes: filteredNearbyRoutes,
             selectedRoute: selectedRoute,
-            mapStyle: mapStyle,
+            mapStyle: userPreferences.mapStyle,
             cameraCommand: cameraCommand,
             onRegionDidChange: { center in
                 mapCenterCoordinate = center
@@ -140,6 +141,9 @@ struct ExploreMapScene: View {
                     }
                     cameraCommand = ExploreMapCameraCommand(action: .fitCoordinates(match.storedCoordinates))
                 }
+            },
+            onLocationPermissionDenied: {
+                showLocationDeniedAlert = true
             }
         )
         .ignoresSafeArea()
@@ -186,6 +190,16 @@ struct ExploreMapScene: View {
             }
         }
         .errorAlert($transferError)
+        .alert(WorkoutRecorderPermission.location.description, isPresented: $showLocationDeniedAlert) {
+            Button("permission_open_settings_action") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+            }
+            Button("cancel", role: .cancel) {}
+        } message: {
+            Text("permission_location_denied_resolution")
+        }
         .sheet(isPresented: $showHeatmapFilters) {
             HeatmapFilterSheet(
                 settings: $heatmapSettings,
@@ -239,13 +253,14 @@ struct ExploreMapScene: View {
                 Divider().frame(width: 26)
 
                 Menu {
-                    Picker("workout_map_style", selection: $mapStyle) {
+                    @Bindable var userPreferences = userPreferences
+                    Picker("workout_map_style", selection: $userPreferences.mapStyle) {
                         ForEach(ExploreMapStyle.allCases) { style in
                             Label(style.titleKey, systemImage: style.systemImage).tag(style)
                         }
                     }
                 } label: {
-                    Image(systemName: mapStyle.systemImage)
+                    Image(systemName: userPreferences.mapStyle.systemImage)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
                         .frame(width: 42, height: 42)
@@ -276,7 +291,7 @@ struct ExploreMapScene: View {
         node.route(RouteBuilderRoute(
             initialCenter: center,
             heatmapTracks: tracks,
-            initialMapStyle: mapStyle,
+            initialMapStyle: userPreferences.mapStyle,
             initialHeatmapMode: heatmapSettings.mode,
             initialPalette: userPreferences.appTheme,
             initialTrailsLayer: heatmapSettings.trailsOverlay

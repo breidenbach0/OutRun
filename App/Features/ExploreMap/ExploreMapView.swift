@@ -21,7 +21,7 @@ import MapKit
 import OutRunCore
 import SwiftUI
 
-enum ExploreMapStyle: String, CaseIterable, Identifiable, Hashable, Sendable {
+enum ExploreMapStyle: String, CaseIterable, Identifiable, Hashable, Codable, Sendable {
     case standard
     case topo
     case outdoor
@@ -110,14 +110,21 @@ struct ExploreMapView: UIViewRepresentable {
     let cameraCommand: ExploreMapCameraCommand?
     let onRegionDidChange: (CLLocationCoordinate2D) -> Void
     let onSelectRouteID: (String) -> Void
+    var onLocationPermissionDenied: (() -> Void)? = nil
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onRegionDidChange: onRegionDidChange, onSelectRouteID: onSelectRouteID)
+        Coordinator(
+            onRegionDidChange: onRegionDidChange,
+            onSelectRouteID: onSelectRouteID,
+            onLocationPermissionDenied: onLocationPermissionDenied
+        )
     }
 
     func makeUIView(context: Context) -> MKMapView {
         let mapView = MKMapView(frame: .zero)
         mapView.delegate = context.coordinator
+        context.coordinator.boundMapView = mapView
+        context.coordinator.locationManager.delegate = context.coordinator
         mapView.showsUserLocation = true
         mapView.showsScale = true
         mapView.showsCompass = false
@@ -131,6 +138,7 @@ struct ExploreMapView: UIViewRepresentable {
         let coordinator = context.coordinator
         coordinator.onRegionDidChange = onRegionDidChange
         coordinator.onSelectRouteID = onSelectRouteID
+        coordinator.onLocationPermissionDenied = onLocationPermissionDenied
 
         let styleChanged = coordinator.lastMapStyle != mapStyle
         let modeChanged = coordinator.lastHeatmapMode != heatmapSettings.mode
@@ -219,16 +227,7 @@ struct ExploreMapView: UIViewRepresentable {
             coordinator.lastCameraCommandID = cameraCommand.id
             switch cameraCommand.action {
             case .centerOnUser:
-                if let userLocation = mapView.userLocation.location {
-                    let region = MKCoordinateRegion(
-                        center: userLocation.coordinate,
-                        latitudinalMeters: 2500,
-                        longitudinalMeters: 2500
-                    )
-                    mapView.setRegion(region, animated: true)
-                } else {
-                    mapView.setUserTrackingMode(.follow, animated: true)
-                }
+                coordinator.handleCenterOnUserRequest(on: mapView)
             case .fitCoordinates(let storedCoords):
                 let coords = storedCoords.map(\.clCoordinate)
                 guard !coords.isEmpty else { break }
@@ -245,9 +244,14 @@ struct ExploreMapView: UIViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, MKMapViewDelegate {
+    final class Coordinator: NSObject, MKMapViewDelegate, CLLocationManagerDelegate {
         var onRegionDidChange: (CLLocationCoordinate2D) -> Void
         var onSelectRouteID: (String) -> Void
+        var onLocationPermissionDenied: (() -> Void)?
+
+        let locationManager = CLLocationManager()
+        weak var boundMapView: MKMapView?
+        var pendingCenterOnUser = false
 
         var lastMapStyle: ExploreMapStyle?
         var lastHeatmapSignature: Int?
@@ -277,10 +281,84 @@ struct ExploreMapView: UIViewRepresentable {
 
         init(
             onRegionDidChange: @escaping (CLLocationCoordinate2D) -> Void,
-            onSelectRouteID: @escaping (String) -> Void
+            onSelectRouteID: @escaping (String) -> Void,
+            onLocationPermissionDenied: (() -> Void)?
         ) {
             self.onRegionDidChange = onRegionDidChange
             self.onSelectRouteID = onSelectRouteID
+            self.onLocationPermissionDenied = onLocationPermissionDenied
+        }
+
+        func handleCenterOnUserRequest(on mapView: MKMapView) {
+            switch locationManager.authorizationStatus {
+            case .notDetermined:
+                pendingCenterOnUser = true
+                locationManager.requestWhenInUseAuthorization()
+            case .authorizedWhenInUse, .authorizedAlways:
+                centerNowOrRequestFix(on: mapView)
+            case .denied, .restricted:
+                pendingCenterOnUser = false
+                onLocationPermissionDenied?()
+            @unknown default:
+                pendingCenterOnUser = true
+                locationManager.requestWhenInUseAuthorization()
+            }
+        }
+
+        private func centerNowOrRequestFix(on mapView: MKMapView) {
+            mapView.showsUserLocation = true
+            if let location = mapView.userLocation.location ?? locationManager.location {
+                pendingCenterOnUser = false
+                let region = MKCoordinateRegion(
+                    center: location.coordinate,
+                    latitudinalMeters: 2500,
+                    longitudinalMeters: 2500
+                )
+                mapView.setRegion(region, animated: true)
+            } else {
+                pendingCenterOnUser = true
+                locationManager.requestLocation()
+                mapView.setUserTrackingMode(.follow, animated: true)
+            }
+        }
+
+        nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let status = self.locationManager.authorizationStatus
+                switch status {
+                case .authorizedWhenInUse, .authorizedAlways:
+                    self.boundMapView?.showsUserLocation = true
+                    if self.pendingCenterOnUser, let mapView = self.boundMapView {
+                        self.centerNowOrRequestFix(on: mapView)
+                    }
+                case .denied, .restricted:
+                    if self.pendingCenterOnUser {
+                        self.pendingCenterOnUser = false
+                        self.onLocationPermissionDenied?()
+                    }
+                case .notDetermined:
+                    break
+                @unknown default:
+                    break
+                }
+            }
+        }
+
+        nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+            guard let coord = locations.last?.coordinate else { return }
+            Task { @MainActor [weak self] in
+                guard let self, self.pendingCenterOnUser, let mapView = self.boundMapView else { return }
+                self.pendingCenterOnUser = false
+                let region = MKCoordinateRegion(center: coord, latitudinalMeters: 2500, longitudinalMeters: 2500)
+                mapView.setRegion(region, animated: true)
+            }
+        }
+
+        nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+            Task { @MainActor [weak self] in
+                self?.pendingCenterOnUser = false
+            }
         }
 
         func areaAlpha(for settings: HeatmapFilterSettings) -> CGFloat {
@@ -428,13 +506,31 @@ struct ExploreMapView: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
-            if !didInitialFocusOnData, let coord = userLocation.location?.coordinate {
-                didInitialFocusOnData = true
-                let region = MKCoordinateRegion(center: coord, latitudinalMeters: 4000, longitudinalMeters: 4000)
-                mapView.setRegion(region, animated: false)
-                onRegionDidChange(coord)
+            if let coord = userLocation.location?.coordinate {
+                if pendingCenterOnUser {
+                    pendingCenterOnUser = false
+                    let region = MKCoordinateRegion(center: coord, latitudinalMeters: 2500, longitudinalMeters: 2500)
+                    mapView.setRegion(region, animated: true)
+                }
+                if !didInitialFocusOnData {
+                    didInitialFocusOnData = true
+                    let region = MKCoordinateRegion(center: coord, latitudinalMeters: 4000, longitudinalMeters: 4000)
+                    mapView.setRegion(region, animated: false)
+                    onRegionDidChange(coord)
+                }
             }
         }
+    }
+}
+
+extension UserPreferenceKeys {
+    static let mapStyle = preferenceKey(for: "mapStyle")
+}
+
+extension UserPreferences {
+    var mapStyle: ExploreMapStyle {
+        get { value(for: UserPreferenceKeys.mapStyle) ?? .standard }
+        set { setValue(newValue, for: UserPreferenceKeys.mapStyle) }
     }
 }
 

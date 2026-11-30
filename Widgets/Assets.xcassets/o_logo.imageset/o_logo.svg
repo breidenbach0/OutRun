@@ -1,5 +1,3 @@
 <svg width="260" height="250" viewBox="0 0 260 250" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path fill-rule="evenodd" clip-rule="evenodd" d="M74 24H158C214 24 244 54 235 100C226 146 188 172 132 172H92L80 228H36L74 24ZM112 62L98 134H136C166 134 184 120 189 98C194 75 178 62 148 62H112Z" fill="white"/>
-<path d="M128 192H172C181 192 188 199 186 208L185 212C183 221 175 228 166 228H120L128 192Z" fill="white"/>
-<circle cx="212" cy="210" r="19" fill="white"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M 92 25 H 226 L 187 152 H 95 L 72 225 H 30 Z M 122 65 L 107 114 H 157 L 172 65 Z" fill="white"/>
 </svg>
