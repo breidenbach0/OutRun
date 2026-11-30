@@ -39,6 +39,7 @@ struct RecordingScene<TopCenterContent: View>: View {
     @State private var keepUserCentered: Bool = true
     @State private var error: Error?
     @State private var permissionNoticeIsPresented: Bool = false
+    @State private var showFollowRoutePicker: Bool = false
     @State private var finishedWorkoutID: Workout.ID?
     @AppStorage("recording_map_style") private var mapStyleRawValue: String = ExploreMapStyle.standard.rawValue
 
@@ -157,6 +158,9 @@ struct RecordingScene<TopCenterContent: View>: View {
         }
         .interactiveDismissDisabled(recorder.status.isCollectingData)
         .presentationDragIndicator(recorder.status.isCollectingData ? .hidden : .visible)
+        .sheet(isPresented: $showFollowRoutePicker) {
+            FollowRoutePickerSheet()
+        }
         .alert(error?.localizedDescription ?? .init(localized: "error"), isPresented: errorIsPresented) {
             Button("ok") {}
         }
@@ -306,18 +310,28 @@ struct RecordingScene<TopCenterContent: View>: View {
                 .layoutPriority(1)
                 .buttonStyle(.plain)
                 Spacer()
-                HStack(spacing: .extraSmall) {
-                    Circle().fill(recorder.status.color)
-                        .frame(width: 8)
-                    Text(recorder.status.description)
-                        .font(.footnote)
-                        .textCase(.uppercase)
-                        .foregroundStyle(.secondary)
+                Button {
+                    showFollowRoutePicker = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "point.bottomleft.forward.to.point.topright.scurvepath.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(userPreferences.appTheme.accentColor)
+                        if let guidedRoute = routeStore?.activeGuidedRoute {
+                            Text(guidedRoute.name)
+                                .font(.footnote.weight(.semibold))
+                                .lineLimit(1)
+                        } else {
+                            Text("training_follow_route")
+                                .font(.footnote.weight(.semibold))
+                        }
+                    }
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .compatibleRegularGlassEffect(in: .capsule)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .compatibleRegularGlassEffect(in: .capsule)
-                .backgroundStyle(.background.secondary)
+                .buttonStyle(.plain)
             }
             .lineLimit(1)
             .bold()

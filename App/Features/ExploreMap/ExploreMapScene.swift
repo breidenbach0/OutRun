@@ -33,17 +33,14 @@ struct ExploreMapScene: View {
 
     @State private var heatmapSettings = HeatmapFilterSettings()
     @State private var mapStyle: ExploreMapStyle = .standard
-    @State private var filter: NearbyRouteFilter = .all
     @State private var isNearbyCardExpanded: Bool = false
     @State private var selectedRoute: NearbyRouteItem?
     @State private var mapCenterCoordinate: CLLocationCoordinate2D?
     @State private var cameraCommand: ExploreMapCameraCommand?
     @State private var showHeatmapFilters: Bool = false
-    @State private var showGPSTracksList: Bool = false
     @State private var showRouteImporter: Bool = false
     @State private var exportedRouteFile: ExportedRouteFile?
     @State private var transferError: Error?
-    @State private var focusedTrackID: String?
 
     @State private var allPersonalTracks: [PersonalTrack] = []
     @State private var recordedRouteItems: [NearbyRouteItem] = []
@@ -61,11 +58,6 @@ struct ExploreMapScene: View {
     }
 
     private var filteredPersonalTracks: [[CLLocationCoordinate2D]] {
-        if let focusedTrackID {
-            return allPersonalTracks
-                .filter { $0.routeItemID == focusedTrackID }
-                .map(\.coordinates)
-        }
         let cutoff = heatmapSettings.personalTimeRange.cutoffDate
         return allPersonalTracks.compactMap { track in
             if let requiredType = heatmapSettings.personalWorkoutType, track.workoutType != requiredType {
@@ -81,7 +73,6 @@ struct ExploreMapScene: View {
     private var filteredTracksSignature: Int {
         var hasher = Hasher()
         hasher.combine(workoutsSignature)
-        hasher.combine(focusedTrackID)
         hasher.combine(heatmapSettings.personalWorkoutType?.rawValue)
         hasher.combine(heatmapSettings.personalTimeRange)
         return hasher.finalize()
@@ -101,11 +92,7 @@ struct ExploreMapScene: View {
             )
         }
 
-        let combined: [NearbyRouteItem] = switch filter {
-        case .all: plannedItems + recordedRouteItems
-        case .saved: plannedItems
-        case .recorded: recordedRouteItems
-        }
+        let combined: [NearbyRouteItem] = plannedItems + recordedRouteItems
 
         let reference = mapCenterCoordinate ?? recordedRouteItems.first?.startCoordinate ?? plannedItems.first?.startCoordinate
         return combined
@@ -156,16 +143,12 @@ struct ExploreMapScene: View {
             }
         )
         .ignoresSafeArea()
-        .overlay(alignment: .topLeading) {
-            gpsTracksPill
-        }
         .overlay(alignment: .topTrailing) {
             topRightControls
         }
         .overlay(alignment: .bottom) {
             NearbyRoutesCard(
                 routes: filteredNearbyRoutes,
-                filter: $filter,
                 selectedRoute: $selectedRoute,
                 isExpanded: $isNearbyCardExpanded,
                 onFollowRoute: { item in
@@ -181,7 +164,6 @@ struct ExploreMapScene: View {
                     }
                     routeStore.delete(id: plannedID)
                 },
-                onCreateRoute: openRouteBuilder,
                 onShareRoute: shareRoute,
                 onImportRoute: {
                     showRouteImporter = true
@@ -210,25 +192,6 @@ struct ExploreMapScene: View {
                 personalTrackCount: filteredPersonalTracks.count
             )
         }
-        .sheet(isPresented: $showGPSTracksList) {
-            GPSTracksListSheet(
-                tracks: recordedRouteItems,
-                focusedTrackID: focusedTrackID,
-                onSelectAll: {
-                    focusedTrackID = nil
-                    if !heatmapSettings.mode.showsPersonal {
-                        heatmapSettings.mode = .personal
-                    }
-                },
-                onSelectTrack: { item in
-                    focusedTrackID = item.id
-                    heatmapSettings.mode = .personal
-                    if !item.storedCoordinates.isEmpty {
-                        cameraCommand = ExploreMapCameraCommand(action: .fitCoordinates(item.storedCoordinates))
-                    }
-                }
-            )
-        }
         .task(id: workoutsSignature) {
             rebuildWorkoutDerivedData()
         }
@@ -247,47 +210,6 @@ struct ExploreMapScene: View {
                 selectedRoute = created
             }
         }
-    }
-
-    @ViewBuilder
-    private var gpsTracksPill: some View {
-        HStack(spacing: 6) {
-            Button {
-                showGPSTracksList = true
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: focusedTrackID != nil ? "figure.run" : "flame.fill")
-                        .foregroundStyle(userPreferences.appTheme.accentColor)
-                    if let focusedTrackID,
-                       let focusedTrack = recordedRouteItems.first(where: { $0.id == focusedTrackID }) {
-                        Text(focusedTrack.title)
-                            .lineLimit(1)
-                    } else if recordedRouteItems.isEmpty {
-                        Text("map_heatmap_empty_notice")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("map_gps_tracks_count_\(recordedRouteItems.count)")
-                    }
-                }
-            }
-            .buttonStyle(.plain)
-
-            if focusedTrackID != nil {
-                Button {
-                    focusedTrackID = nil
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .font(.caption.weight(.semibold))
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
-        .compatibleRegularGlassEffect(in: .capsule)
-        .padding(.leading, .regular)
-        .padding(.top, .small)
     }
 
     @ViewBuilder
@@ -377,7 +299,6 @@ struct ExploreMapScene: View {
                 routeStore.add(route)
             }
             if let first = imported.first {
-                filter = .all
                 let coords = first.coordinates
                 if !coords.isEmpty {
                     cameraCommand = ExploreMapCameraCommand(action: .fitCoordinates(coords.map(PlannedRoute.Coordinate.init)))

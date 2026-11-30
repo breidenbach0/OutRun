@@ -20,35 +20,17 @@ import CoreLocation
 import OutRunCore
 import SwiftUI
 
-enum NearbyRouteFilter: String, CaseIterable, Identifiable {
-    case all
-    case saved
-    case recorded
-
-    var id: String { rawValue }
-
-    var titleKey: LocalizedStringKey {
-        switch self {
-        case .all: "map_filter_all"
-        case .saved: "map_filter_saved"
-        case .recorded: "map_filter_recorded"
-        }
-    }
-}
-
 struct NearbyRoutesCard: View {
 
     @Environment(UserPreferences.self) private var userPreferences
     @Environment(\.locale) private var locale
 
     let routes: [NearbyRouteItem]
-    @Binding var filter: NearbyRouteFilter
     @Binding var selectedRoute: NearbyRouteItem?
     @Binding var isExpanded: Bool
     let onFollowRoute: (NearbyRouteItem) -> Void
     let onOpenWorkout: (Workout.ID) -> Void
     let onDeletePlannedRoute: (UUID) -> Void
-    let onCreateRoute: () -> Void
     let onShareRoute: (NearbyRouteItem, BackupType) -> Void
     let onImportRoute: () -> Void
 
@@ -91,68 +73,34 @@ struct NearbyRoutesCard: View {
     @ViewBuilder
     private var header: some View {
         VStack(spacing: 8) {
-            Capsule()
-                .fill(.secondary.opacity(0.35))
-                .frame(width: 36, height: 4)
-                .onTapGesture {
-                    withAnimation(.snappy) {
-                        isExpanded.toggle()
+            if !routes.isEmpty {
+                Capsule()
+                    .fill(.secondary.opacity(0.35))
+                    .frame(width: 36, height: 4)
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity)
+                    .contentShape(.rect)
+                    .onTapGesture {
+                        withAnimation(.snappy) {
+                            isExpanded.toggle()
+                        }
                     }
-                }
+            }
 
             HStack(spacing: .small) {
                 Text("map_routes_nearby")
                     .font(.headline)
-                if !routes.isEmpty {
-                    Text(verbatim: "\(routes.count)")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(.quaternary, in: .capsule)
-                }
                 Spacer()
                 Button(action: onImportRoute) {
-                    Image(systemName: "square.and.arrow.down")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 28, height: 28)
-                        .background(.quaternary.opacity(0.7), in: .circle)
+                    Text("map_import_short")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(.quaternary.opacity(0.75), in: .capsule)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("map_import_route")
-
-                Menu {
-                    Picker("filter", selection: $filter) {
-                        ForEach(NearbyRouteFilter.allCases) { option in
-                            Text(option.titleKey).tag(option)
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(filter.titleKey)
-                        Image(systemName: "line.3.horizontal.decrease.circle")
-                    }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(.quaternary.opacity(0.7), in: .capsule)
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    withAnimation(.snappy) {
-                        isExpanded.toggle()
-                    }
-                } label: {
-                    Image(systemName: isExpanded ? "chevron.down" : "chevron.up")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 28, height: 28)
-                        .background(.quaternary.opacity(0.7), in: .circle)
-                }
-                .buttonStyle(.plain)
             }
         }
     }
@@ -365,21 +313,11 @@ struct NearbyRoutesCard: View {
 
     @ViewBuilder
     private var emptyState: some View {
-        HStack {
-            Text("map_no_routes_nearby")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Button("map_import_route", systemImage: "square.and.arrow.down", action: onImportRoute)
-                .font(.subheadline.weight(.semibold))
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            Button("map_create_route", systemImage: "plus", action: onCreateRoute)
-                .font(.subheadline.weight(.semibold))
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-        }
-        .padding(.vertical, 6)
+        Text("map_no_routes_nearby")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 4)
     }
 
     @ViewBuilder
