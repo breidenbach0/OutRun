@@ -64,6 +64,9 @@ struct OutRun: App {
             .environment(backupService)
             .environment(routeStore)
             .tint((core.userPreferences?.appTheme ?? .emerald).accentColor)
+            .onChange(of: core.userPreferences?.appTheme, initial: true) { _, newTheme in
+                AppIconManager.apply(theme: newTheme ?? .emerald)
+            }
             .workoutCardStyle(.list)
             .lifecycleLogging()
         }

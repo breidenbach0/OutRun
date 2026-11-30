@@ -78,6 +78,24 @@ enum HeatmapPalette: String, CaseIterable, Identifiable, Hashable, Codable, Send
         }
     }
 
+    var alternateIconName: String? {
+        switch self {
+        case .emerald: nil
+        case .ice: "AppIconIce"
+        case .electric: "AppIconElectric"
+        case .fire: "AppIconFire"
+        }
+    }
+
+    var emptyStateIllustrationName: String {
+        switch self {
+        case .emerald: "illustration"
+        case .ice: "illustration_ice"
+        case .electric: "illustration_electric"
+        case .fire: "illustration_fire"
+        }
+    }
+
     var titleKey: LocalizedStringKey {
         switch self {
         case .fire: "map_palette_fire"
@@ -243,5 +261,17 @@ extension UserPreferences {
     var appTheme: HeatmapPalette {
         get { value(for: UserPreferenceKeys.appTheme) ?? .emerald }
         set { setValue(newValue, for: UserPreferenceKeys.appTheme) }
+    }
+}
+
+@MainActor
+enum AppIconManager {
+    static func apply(theme: HeatmapPalette) {
+        guard UIApplication.shared.supportsAlternateIcons else { return }
+        let target = theme.alternateIconName
+        guard UIApplication.shared.alternateIconName != target else { return }
+        Task { @MainActor in
+            try? await UIApplication.shared.setAlternateIconName(target)
+        }
     }
 }

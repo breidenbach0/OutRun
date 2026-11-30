@@ -31,6 +31,7 @@ struct ThemeSettingsScene: View {
                     let isSelected = userPreferences.appTheme == theme
                     Button {
                         userPreferences.appTheme = theme
+                        AppIconManager.apply(theme: theme)
                     } label: {
                         HStack(spacing: .regular) {
                             LinearGradient(

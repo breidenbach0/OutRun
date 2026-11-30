@@ -88,10 +88,11 @@ struct HomeScene: View {
     }
 
     @ViewBuilder private var emptyWorkoutsView: some View {
-        Image("illustration")
+        Image(userPreferences.appTheme.emptyStateIllustrationName)
             .resizable()
             .aspectRatio(contentMode: .fit)
             .padding(.extraLarge)
+            .animation(.easeInOut(duration: 0.25), value: userPreferences.appTheme)
     }
 
     @ViewBuilder private var workoutCards: some View {
