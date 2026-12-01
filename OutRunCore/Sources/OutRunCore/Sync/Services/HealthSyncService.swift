@@ -460,7 +460,11 @@ public class HealthSyncService: SyncService {
         let heartRateSampleSequence = descriptor.results(for: healthStore)
         var heartRates: [RawWorkoutHeartRateDataSample] = []
         for try await heartRateSample in heartRateSampleSequence {
-            let heartRate = UInt8(heartRateSample.quantity.doubleValue(for: quantityUnit))
+            let value = heartRateSample.quantity.doubleValue(for: quantityUnit)
+            guard let heartRate = RawWorkoutHeartRateDataSample.heartRate(fromBeatsPerMinute: value) else {
+                logger.warning("Skipping heart rate sample with out-of-range value \(value) bpm.")
+                continue
+            }
             let startDate = heartRateSample.dateInterval.start
             heartRates.append(.init(heartRate: heartRate, timestamp: startDate))
             let endDate = heartRateSample.dateInterval.end

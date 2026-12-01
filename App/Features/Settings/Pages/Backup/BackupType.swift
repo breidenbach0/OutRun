@@ -37,6 +37,16 @@ enum BackupType: String, CaseIterable, Sendable, Identifiable {
         }
     }
     
+    /// The largest file of this type that is read during a restore. Backup files are untrusted input, so this bounds the
+    /// memory used per file (and per zip entry, which could otherwise be a "zip bomb"). Model and GPX files contain a single
+    /// workout, while a legacy backup contains all workouts of the original app in one file.
+    var maximumRestoreFileSize: UInt64 {
+        switch self {
+        case .model, .gpx: 128 * 1024 * 1024
+        case .legacy: 1024 * 1024 * 1024
+        }
+    }
+
     /// Indicates whether the data is exported to a zip archive.
     var useZipCompression: Bool {
         switch self {

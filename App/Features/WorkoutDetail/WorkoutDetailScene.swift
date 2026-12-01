@@ -71,6 +71,13 @@ struct WorkoutDetailScene: View {
         let optionsIdentifiers = Set(syncOptions.map(\.serviceIdentifier))
         return mappedIdentifiers.union(optionsIdentifiers).sorted()
     }
+
+    /// The link to the workout on a sync service, if it can be trusted. Mappings may come from an imported backup, so only
+    /// links to the configured Endurain server are offered (Apple Health does not provide links).
+    private func trustedExternalURL(of mapping: any SyncServiceMappingProtocol) -> URL? {
+        guard mapping.serviceIdentifier == EndurainSyncService.serviceIdentifier else { return nil }
+        return core.syncService(EndurainSyncService.self)?.trustedActivityURL(from: mapping.externalUrl)
+    }
     
     var body: some View {
         ScrollView {
@@ -269,6 +276,7 @@ struct WorkoutDetailScene: View {
                         unit: userPreferences.safeAltitudeUnit(),
                         sectionedSamples: sectionedAltitudes,
                         dateRange: workout.startDate...endDate,
+                        allowsNegativeValues: true,
                         onTap: { openMap(metric: .altitude) }
                     )
                 }
@@ -365,7 +373,7 @@ struct WorkoutDetailScene: View {
                             Divider()
                             LabeledContent("synced_version", value: lastEditDateSynced.formatted())
                         }
-                        if let urlString = mapping.externalUrl, let url = URL(string: urlString) {
+                        if let url = trustedExternalURL(of: mapping) {
                             Divider()
                             Button("sync_service_open_externally", systemImage: "link") {
                                 openURL(url)

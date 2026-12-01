@@ -271,7 +271,8 @@ struct WorkoutEditScene: View {
                                         sectionedSamples: sectionedAltitudes,
                                         dateRange: startDate...endDate,
                                         pauses: sortedValidPauses,
-                                        zoomLevel: zoomLevel
+                                        zoomLevel: zoomLevel,
+                                        allowsNegativeValues: true
                                     )
                                 }
                             case .speed:

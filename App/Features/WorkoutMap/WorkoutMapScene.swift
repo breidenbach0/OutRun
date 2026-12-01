@@ -198,6 +198,7 @@ struct WorkoutMapScene: View {
                         sectionedSamples: sectionedAltitudes,
                         dateRange: dateRange,
                         zoomLevel: zoomLevel,
+                        allowsNegativeValues: true,
                         selection: $selectedTimestamp
                     )
                 }

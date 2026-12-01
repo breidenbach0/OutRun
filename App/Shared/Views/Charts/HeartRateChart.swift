@@ -308,14 +308,22 @@ struct HeartRateChart: View {
             self.inactiveItems = HeartRateChart.itemize(groups: inactiveGroups, bins: bins).map {
                 Item(id: "inactive-\($0.index)", binIndex: $0.index, active: false, type: $0.type)
             }
-            minValue -= 10 + minValue % 10
-            maxValue += 19 - maxValue % 10
-            self.valueRange = minValue...maxValue
+            self.valueRange = HeartRateChart.paddedValueRange(min: minValue, max: maxValue)
             self.binValueRanges = inactiveGroups.mapValues { samples in
                 let values = samples.map(\.heartRate)
                 return values.min()!...values.max()!
             }
         }
+    }
+
+    /// Rounds the observed heart rate range outward to whole tens with some headroom, computed in `Int` and clamped to the
+    /// `UInt8` domain so extreme values (e.g. 0 bpm from a strap without skin contact, or ≥ 240 bpm) cannot overflow.
+    nonisolated static func paddedValueRange(min minValue: UInt8, max maxValue: UInt8) -> ClosedRange<UInt8> {
+        let lower = Int(minValue) - 10 - Int(minValue) % 10
+        let upper = Int(maxValue) + 19 - Int(maxValue) % 10
+        let clampedLower = UInt8(clamping: lower)
+        let clampedUpper = UInt8(clamping: upper)
+        return clampedLower...Swift.max(clampedLower, clampedUpper)
     }
     
     private struct PreparedKey: Equatable {

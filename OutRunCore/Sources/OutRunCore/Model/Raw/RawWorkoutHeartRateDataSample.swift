@@ -34,4 +34,14 @@ public struct RawWorkoutHeartRateDataSample: Codable, Sendable, WorkoutHeartRate
             timestamp: sample.timestamp
         )
     }
+
+    /// Converts an externally provided heart rate (e.g. from HealthKit) into the stored `UInt8` representation.
+    /// - returns: The rounded heart rate, or `nil` if the value is not finite, below 1 bpm, or does not fit into `UInt8`.
+    ///   Converting with `UInt8(_: Double)` directly would trap on such values.
+    public static func heartRate(fromBeatsPerMinute value: Double) -> UInt8? {
+        guard value.isFinite else { return nil }
+        let rounded = value.rounded()
+        guard rounded >= 1 else { return nil }
+        return UInt8(exactly: rounded)
+    }
 }

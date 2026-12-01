@@ -231,6 +231,10 @@ struct SettingsScene: View {
                 core.syncService(EndurainSyncService.self)?.disconnect()
                 routeStore?.clearAll()
                 ExternalTileCache.clear()
+                // Route previews and exported files contain workout routes, which a reset promises to remove.
+                try? StaticWorkoutMapService.clearCache()
+                TemporaryBackupExports.removeAll()
+                RouteTransferService.removeTemporaryExports()
             } catch {
                 resetError = error
             }

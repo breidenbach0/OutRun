@@ -46,6 +46,9 @@ final class WorkoutActionCoordinator {
         observeInitialization()
     }
 
+    /// Handles `pacetrack://` URLs. Any app or website can open these URLs, so only starting a workout (used by the start
+    /// widget) is supported. Pausing, resuming and ending a recording are only available through the app's own UI and its
+    /// App Intents, which other apps and web pages cannot trigger.
     func handleURL(_ url: URL) {
         guard url.scheme?.lowercased() == "pacetrack" else { return }
         let action = (url.host() ?? "").lowercased()
@@ -56,14 +59,8 @@ final class WorkoutActionCoordinator {
         switch action {
         case "start":
             triggerOrQueue(.start(workoutType))
-        case "pause":
-            triggerOrQueue(.pause)
-        case "resume":
-            triggerOrQueue(.resume)
-        case "end":
-            triggerOrQueue(.end)
         default:
-            break
+            logger.notice("Ignored unsupported URL action \"\(action)\".")
         }
     }
 

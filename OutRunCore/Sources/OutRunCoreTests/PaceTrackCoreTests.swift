@@ -98,6 +98,64 @@ struct PaceTrackCoreTests {
         #expect(convertedHK.longitude == hongKong.longitude)
     }
 
+    @Test(
+        "GCJ-02 conversion covers mainland Chinese cities",
+        arguments: [
+            ("Beijing", 39.9042, 116.4074), ("Shanghai", 31.2304, 121.4737), ("Shenzhen", 22.5431, 114.0579),
+            ("Guangzhou", 23.1291, 113.2644), ("Zhuhai", 22.2710, 113.5767), ("Xiamen", 24.4798, 118.0894),
+            ("Fuzhou", 26.0745, 119.2965), ("Haikou", 20.0440, 110.1999), ("Sanya", 18.2528, 109.5119),
+            ("Harbin", 45.8038, 126.5350), ("Heihe", 50.2450, 127.4880), ("Hunchun", 42.8620, 130.3660),
+            ("Dandong", 40.1290, 124.3940), ("Dalian", 38.9140, 121.6147), ("Qingdao", 36.0671, 120.3826),
+            ("Kunming", 25.0389, 102.7183), ("Jinghong", 22.0094, 100.7977), ("Ruili", 24.0128, 97.8510),
+            ("Lhasa", 29.6520, 91.1721), ("Shigatse", 29.2670, 88.8810), ("Kashgar", 39.4704, 75.9898),
+            ("Tashkurgan", 37.7750, 75.2290), ("Urumqi", 43.8256, 87.6168), ("Yining", 43.9168, 81.3242),
+            ("Manzhouli", 49.5978, 117.3786), ("Hailar", 49.2116, 119.7658), ("Erenhot", 43.6530, 111.9770),
+            ("Nanning", 22.8170, 108.3665), ("Pingxiang", 22.0970, 106.7560), ("Chengdu", 30.5728, 104.0668),
+        ] as [(String, Double, Double)]
+    )
+    func coordinateConverterConvertsMainlandChina(city: (String, Double, Double)) {
+        let coordinate = CLLocationCoordinate2D(latitude: city.1, longitude: city.2)
+        #expect(CoordinateConverter.needsGCJ02Conversion(coordinate), "\(city.0) should be converted")
+    }
+
+    @Test(
+        "GCJ-02 conversion leaves neighbouring regions untouched",
+        arguments: [
+            ("Seoul", 37.5665, 126.9780), ("Busan", 35.1796, 129.0756), ("Incheon", 37.4563, 126.7052),
+            ("Pyongyang", 39.0392, 125.7625), ("Osaka", 34.6937, 135.5023), ("Fukuoka", 33.5904, 130.4017),
+            ("Naha", 26.2124, 127.6809), ("Taipei", 25.0330, 121.5654), ("Kaohsiung", 22.6273, 120.3014),
+            ("Penghu", 23.5711, 119.5793), ("Kinmen", 24.4370, 118.3200), ("Matsu", 26.1600, 119.9500),
+            ("Hong Kong", 22.3193, 114.1694), ("Tuen Mun", 22.3910, 113.9770), ("Macau", 22.1987, 113.5439),
+            ("Hanoi", 21.0285, 105.8542), ("Haiphong", 20.8449, 106.6881), ("Lang Son", 21.8537, 106.7615),
+            ("Mong Cai", 21.5240, 107.9660), ("Vientiane", 17.9757, 102.6331), ("Luang Prabang", 19.8856, 102.1347),
+            ("Myitkyina", 25.3833, 97.4000), ("Mandalay", 21.9588, 96.0891), ("Bangkok", 13.7563, 100.5018),
+            ("Kathmandu", 27.7172, 85.3240), ("Pokhara", 28.2096, 83.9856), ("Thimphu", 27.4728, 89.6390),
+            ("Gangtok", 27.3389, 88.6065), ("Delhi", 28.6139, 77.2090), ("Dehradun", 30.3165, 78.0322),
+            ("Shimla", 31.1048, 77.1734), ("Leh", 34.1526, 77.5771), ("Lahore", 31.5204, 74.3587),
+            ("Gilgit", 35.9208, 74.3080), ("Bishkek", 42.8746, 74.5698), ("Osh", 40.5283, 72.7985),
+            ("Almaty", 43.2220, 76.8512), ("Ulaanbaatar", 47.8864, 106.9057), ("Choibalsan", 48.0713, 114.5300),
+            ("Vladivostok", 43.1155, 131.8855), ("Khabarovsk", 48.4802, 135.0719), ("Blagoveshchensk", 50.2907, 127.5272),
+            ("Manila", 14.5995, 120.9842), ("Singapore", 1.3521, 103.8198), ("Hamburg", 53.5511, 9.9937),
+        ] as [(String, Double, Double)]
+    )
+    func coordinateConverterSkipsNeighbouringRegions(city: (String, Double, Double)) {
+        let coordinate = CLLocationCoordinate2D(latitude: city.1, longitude: city.2)
+        #expect(!CoordinateConverter.needsGCJ02Conversion(coordinate), "\(city.0) should not be converted")
+    }
+
+    @Test("External heart rates are converted without trapping on out-of-range values")
+    func heartRateConversionFromExternalValues() {
+        #expect(RawWorkoutHeartRateDataSample.heartRate(fromBeatsPerMinute: 72) == 72)
+        #expect(RawWorkoutHeartRateDataSample.heartRate(fromBeatsPerMinute: 71.6) == 72)
+        #expect(RawWorkoutHeartRateDataSample.heartRate(fromBeatsPerMinute: 255.4) == 255)
+        #expect(RawWorkoutHeartRateDataSample.heartRate(fromBeatsPerMinute: 255.5) == nil)
+        #expect(RawWorkoutHeartRateDataSample.heartRate(fromBeatsPerMinute: 300) == nil)
+        #expect(RawWorkoutHeartRateDataSample.heartRate(fromBeatsPerMinute: 0) == nil)
+        #expect(RawWorkoutHeartRateDataSample.heartRate(fromBeatsPerMinute: -5) == nil)
+        #expect(RawWorkoutHeartRateDataSample.heartRate(fromBeatsPerMinute: .nan) == nil)
+        #expect(RawWorkoutHeartRateDataSample.heartRate(fromBeatsPerMinute: .infinity) == nil)
+    }
+
     @BackgroundActor
     @Test("lastCompletedSplit fires at each 1 km boundary and resets on end (#17)")
     func completedSplitDetection() throws {

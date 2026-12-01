@@ -51,6 +51,11 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate, CBPeriph
     private let logger = Logger(category: "BluetoothSensorManager")
     @ObservationIgnored private let core: OutRunCore
     @ObservationIgnored private var centralManager: CBCentralManager?
+    /// Strong references to peripherals the app connects to. CoreBluetooth does not retain peripherals itself and cancels
+    /// connections to peripherals that get deallocated ("API MISUSE: Cancelling connection for unused peripheral").
+    @ObservationIgnored private var peripherals: [UUID: CBPeripheral] = [:]
+    /// Whether a scan was requested before Bluetooth was powered on, so it can be started once it is.
+    @ObservationIgnored private var wantsToScan = false
     @ObservationIgnored private var statusObservationTask: Task<Void, Never>?
     @ObservationIgnored private var lastCrankState: [UUID: (revs: UInt16, time: UInt16)] = [:]
     @ObservationIgnored private var lastRecordedHeartRateDate: Date = .distantPast
@@ -75,6 +80,7 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate, CBPeriph
 
     func startScanning() {
         ensureCentralInitialized()
+        wantsToScan = true
         guard centralManager?.state == .poweredOn else { return }
         discoveredSensors.removeAll()
         centralManager?.scanForPeripherals(
@@ -85,6 +91,7 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate, CBPeriph
     }
 
     func stopScanning() {
+        wantsToScan = false
         centralManager?.stopScan()
         isScanning = false
     }
@@ -92,24 +99,24 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate, CBPeriph
     func connect(sensorID: UUID, name: String? = nil) {
         ensureCentralInitialized()
         rememberSensor(id: sensorID, name: name)
-        guard centralManager?.state == .poweredOn else { return }
-        if let peripheral = centralManager?.retrievePeripherals(withIdentifiers: [sensorID]).first {
-            peripheral.delegate = self
-            centralManager?.connect(peripheral, options: nil)
+        guard let centralManager, centralManager.state == .poweredOn else { return }
+        if let peripheral = peripherals[sensorID] ?? centralManager.retrievePeripherals(withIdentifiers: [sensorID]).first {
+            connect(peripheral, using: centralManager)
         }
     }
 
     func disconnect(sensorID: UUID) {
-        if let peripheral = centralManager?.retrievePeripherals(withIdentifiers: [sensorID]).first {
+        if let peripheral = peripherals.removeValue(forKey: sensorID)
+            ?? centralManager?.retrievePeripherals(withIdentifiers: [sensorID]).first {
             centralManager?.cancelPeripheralConnection(peripheral)
         }
         connectedSensorIDs.remove(sensorID)
     }
 
     func forgetSensor(sensorID: UUID) {
-        disconnect(sensorID: sensorID)
         savedSensors.removeAll { $0.id == sensorID }
         persistSavedSensors()
+        disconnect(sensorID: sensorID)
     }
 
     func isConnected(_ sensorID: UUID) -> Bool {
@@ -150,10 +157,19 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate, CBPeriph
         let retrieved = centralManager.retrievePeripherals(withIdentifiers: ids)
         for peripheral in retrieved {
             if peripheral.state != .connected && peripheral.state != .connecting {
-                peripheral.delegate = self
-                centralManager.connect(peripheral, options: nil)
+                connect(peripheral, using: centralManager)
+            } else {
+                peripherals[peripheral.identifier] = peripheral
             }
         }
+    }
+
+    /// Connects to the peripheral and keeps a strong reference to it for the lifetime of the connection. A pending connection
+    /// attempt does not time out, so it also completes once a sensor that is out of range or switched off comes back.
+    private func connect(_ peripheral: CBPeripheral, using centralManager: CBCentralManager) {
+        peripherals[peripheral.identifier] = peripheral
+        peripheral.delegate = self
+        centralManager.connect(peripheral, options: nil)
     }
 
     private func rememberSensor(id: UUID, name: String?) {
@@ -193,8 +209,13 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate, CBPeriph
                 if !self.savedSensors.isEmpty {
                     self.reconnectSavedSensors()
                 }
+                if self.wantsToScan, !self.isScanning {
+                    self.startScanning()
+                }
             } else {
                 self.isScanning = false
+                // Peripheral objects are invalidated when Bluetooth turns off or resets; they are retrieved again on power on.
+                self.peripherals.removeAll()
                 self.connectedSensorIDs.removeAll()
                 self.currentHeartRate = nil
                 self.currentCadence = nil
@@ -248,6 +269,9 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate, CBPeriph
 
     nonisolated func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         let id = peripheral.identifier
+        // `error` is nil when the disconnect was requested via `cancelPeripheralConnection`, and set when the link was lost
+        // (sensor out of range, battery, etc.).
+        let wasUnexpected = error != nil
         Task { @MainActor [weak self] in
             guard let self else { return }
             self.connectedSensorIDs.remove(id)
@@ -256,7 +280,20 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate, CBPeriph
                 self.currentHeartRate = nil
                 self.currentCadence = nil
             }
+            if wasUnexpected {
+                self.reconnectAfterUnexpectedDisconnect(sensorID: id)
+            }
         }
+    }
+
+    /// Queues a new connection attempt for a saved sensor that dropped out, so it reconnects as soon as it is back in range.
+    private func reconnectAfterUnexpectedDisconnect(sensorID: UUID) {
+        guard savedSensors.contains(where: { $0.id == sensorID }),
+              let centralManager, centralManager.state == .poweredOn,
+              let peripheral = peripherals[sensorID]
+        else { return }
+        logger.info("Bluetooth sensor \(sensorID.uuidString) disconnected unexpectedly, reconnecting.")
+        connect(peripheral, using: centralManager)
     }
 
     // MARK: CBPeripheralDelegate
@@ -306,6 +343,9 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate, CBPeriph
                 if let bpm = Self.parseHeartRate(from: data) {
                     self.currentHeartRate = bpm
                     self.persistHeartRateSampleIfRecording(bpm)
+                } else {
+                    // No skin contact or an invalid reading: stop showing a stale value instead of recording a bogus one.
+                    self.currentHeartRate = nil
                 }
             case Self.cscMeasurementUUID.uuidString:
                 if let rpm = self.parseCSCCadence(from: data, peripheralID: peripheralID) {
@@ -334,17 +374,25 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate, CBPeriph
 
     // MARK: BLE GATT Parsing
 
+    /// Parses a Heart Rate Measurement (0x2A37) value.
+    /// - returns: The heart rate in bpm, or `nil` if the packet is malformed, the sensor reports that it supports contact
+    ///   detection but has no skin contact, or the reported value is 0 (which straps commonly send without contact).
     static func parseHeartRate(from data: Data) -> UInt8? {
         guard data.count >= 2 else { return nil }
         let flags = data[data.startIndex]
         let is16Bit = (flags & 0x01) != 0
+        let contactDetected = (flags & 0x02) != 0
+        let contactSupported = (flags & 0x04) != 0
+        guard !contactSupported || contactDetected else { return nil }
+        let bpm: UInt8
         if is16Bit {
             guard data.count >= 3 else { return nil }
             let raw = UInt16(data[data.startIndex + 1]) | (UInt16(data[data.startIndex + 2]) << 8)
-            return UInt8(min(raw, UInt16(UInt8.max)))
+            bpm = UInt8(min(raw, UInt16(UInt8.max)))
         } else {
-            return data[data.startIndex + 1]
+            bpm = data[data.startIndex + 1]
         }
+        return bpm > 0 ? bpm : nil
     }
 
     private func parseCSCCadence(from data: Data, peripheralID: UUID) -> Int? {

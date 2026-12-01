@@ -39,13 +39,35 @@ extension GPXTrack {
                 speed: .init(value: Double(sample.speed), unit: .metersPerSecond)
             )
         }
+        // GPXKit inserts text into the XML verbatim, so user-provided text has to be escaped before.
         self.init(
             date: workout.startDate,
-            title: workout.name ?? workout.type.description,
-            description: workout.comment,
+            title: (workout.name ?? workout.type.description).xmlEscaped,
+            description: workout.comment?.xmlEscaped,
             trackPoints: trackPoints,
             type: workout.type.gpxTypeIdentifier
         )
+    }
+}
+
+extension String {
+
+    /// The string with the characters that have a special meaning in XML replaced by entity references, so it can be
+    /// inserted as element text or attribute value without changing the document structure.
+    var xmlEscaped: String {
+        var escaped = ""
+        escaped.reserveCapacity(utf8.count)
+        for character in self {
+            switch character {
+            case "&": escaped += "&amp;"
+            case "<": escaped += "&lt;"
+            case ">": escaped += "&gt;"
+            case "\"": escaped += "&quot;"
+            case "'": escaped += "&apos;"
+            default: escaped.append(character)
+            }
+        }
+        return escaped
     }
 }
 

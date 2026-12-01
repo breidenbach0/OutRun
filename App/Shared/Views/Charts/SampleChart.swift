@@ -37,9 +37,10 @@ struct SampleChart<Value: BinaryFloatingPoint & Plottable>: View {
     private let valueFormatter: MeasurementFormatter
     private let unit: Unit
     private let zoomLevel: ChartZoomLevel
+    private let allowsNegativeValues: Bool
     private let selection: Binding<Date?>?
     private let onTap: (() -> Void)?
-    
+
     private var duration: TimeInterval { max(dateRange.lowerBound.distance(to: dateRange.upperBound), 1) }
     private var visibleLength: TimeInterval { zoomLevel.visibleLength(for: duration) }
     private var isScrollable: Bool { visibleLength < duration }
@@ -48,14 +49,20 @@ struct SampleChart<Value: BinaryFloatingPoint & Plottable>: View {
             dateRange: dateRange,
             sections: ChartSectionsKey(sectionedSamples, timestamp: \.timestamp),
             pauses: pauses.map { $0.startDate...$0.endDate },
-            unit: unit
+            unit: unit,
+            allowsNegativeValues: allowsNegativeValues
         )
     }
     /// - note: Derived from the samples once per change of the input data instead of on every view update, e.g. while scrubbing
     ///   updates the selection of a parent.
     private var prepared: Prepared {
         preparedMemo.value(for: preparedKey) {
-            Prepared(sectionedSamples: sectionedSamples, dateRange: dateRange, pauses: pauses)
+            Prepared(
+                sectionedSamples: sectionedSamples,
+                dateRange: dateRange,
+                pauses: pauses,
+                allowsNegativeValues: allowsNegativeValues
+            )
         }
     }
     private var renderedWindow: ClosedRange<Date> {
@@ -268,6 +275,8 @@ struct SampleChart<Value: BinaryFloatingPoint & Plottable>: View {
     ///   - zoomLevel: Any level narrower than the whole date range makes the chart scroll horizontally.
     ///   - selection: Defaults to selection state internal to the chart.
     ///   - onTap: Called when the chart is tapped without scrubbing. Only available while the chart shows the whole date range.
+    ///   - allowsNegativeValues: Whether negative values are plotted (e.g. altitudes below sea level). Defaults to `false`, which
+    ///     filters out negative values used as "invalid" markers, such as a speed of -1 reported by Core Location.
     init(
         _ valueLabelKey: LocalizedStringKey,
         unit: Unit,
@@ -275,12 +284,14 @@ struct SampleChart<Value: BinaryFloatingPoint & Plottable>: View {
         dateRange: ClosedRange<Date>,
         pauses: [any WorkoutPauseProtocol] = [],
         zoomLevel: ChartZoomLevel = .whole,
+        allowsNegativeValues: Bool = false,
         selection: Binding<Date?>? = nil,
         onTap: (() -> Void)? = nil
     ) {
         self.selection = selection
         self.onTap = onTap
         self.zoomLevel = zoomLevel
+        self.allowsNegativeValues = allowsNegativeValues
         self.unit = unit
         let valueFormatter = MeasurementFormatter()
         valueFormatter.unitOptions = .providedUnit
@@ -301,6 +312,7 @@ struct SampleChart<Value: BinaryFloatingPoint & Plottable>: View {
         dateRange: ClosedRange<Date>,
         pauses: [any WorkoutPauseProtocol] = [],
         zoomLevel: ChartZoomLevel = .whole,
+        allowsNegativeValues: Bool = false,
         selection: Binding<Date?>? = nil,
         onTap: (() -> Void)? = nil
     ) {
@@ -311,6 +323,7 @@ struct SampleChart<Value: BinaryFloatingPoint & Plottable>: View {
             dateRange: dateRange,
             pauses: pauses,
             zoomLevel: zoomLevel,
+            allowsNegativeValues: allowsNegativeValues,
             selection: selection,
             onTap: onTap
         )
@@ -326,12 +339,20 @@ struct SampleChart<Value: BinaryFloatingPoint & Plottable>: View {
         let yDomain: ClosedRange<Value>?
         let pauseIndicatorYRange: ClosedRange<Value>?
         
-        init(sectionedSamples: CategorizedArray<Bool, Sample>, dateRange: ClosedRange<Date>, pauses: [any WorkoutPauseProtocol]) {
+        init(
+            sectionedSamples: CategorizedArray<Bool, Sample>,
+            dateRange: ClosedRange<Date>,
+            pauses: [any WorkoutPauseProtocol],
+            allowsNegativeValues: Bool
+        ) {
+            func isValid(_ value: Value) -> Bool {
+                value.isFinite && (allowsNegativeValues || value >= Value.zero)
+            }
             // we add all samples to an inactive series to have a continuous line in the background
             let allSamples = sectionedSamples.flatMap { $0.elements }.sorted(using: KeyPathComparator(\.timestamp))
             let validItems: [Item] = allSamples.enumerated().compactMap { index, sample in
                 let value = sample.value
-                guard value >= Value.zero else { return nil }
+                guard isValid(value) else { return nil }
                 return .init(id: index, timestamp: sample.timestamp, value: value)
             }
             let inactiveSeries: Series = .init(id: Self.inactiveSeriesID, active: false, items: validItems)
@@ -339,7 +360,7 @@ struct SampleChart<Value: BinaryFloatingPoint & Plottable>: View {
             for (active, samples) in sectionedSamples where active {
                 let items: [Item] = samples.enumerated().compactMap { index, sample in
                     let value = sample.value
-                    guard value >= Value.zero else { return nil }
+                    guard isValid(value) else { return nil }
                     return .init(id: index, timestamp: sample.timestamp, value: value)
                 }
                 activeSeries.append(.init(id: activeSeries.count + 1, active: true, items: items))
@@ -389,6 +410,7 @@ struct SampleChart<Value: BinaryFloatingPoint & Plottable>: View {
         let sections: ChartSectionsKey
         let pauses: [ClosedRange<Date>]
         let unit: Unit
+        let allowsNegativeValues: Bool
     }
     
     private struct RenderedSeriesKey: Equatable {

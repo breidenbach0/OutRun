@@ -219,6 +219,8 @@ class SyncManager {
         let lastSyncDate = syncState.lastSyncDate ?? .distantPast
         guard syncDate > lastSyncDate else { return }
         let summaries = try await aggregateHistory(in: lastSyncDate..<syncDate, relevantAttributes: service.relevantAttributes)
+        // Workouts that started before the mode's start date (e.g. "export from now") are never exported automatically.
+        let exportStartDate = syncMode.syncStartDate ?? .distantPast
         var counts = SyncCounts()
         var processedWorkoutIds = Set<UUID>()
         for (persistentId, summary) in summaries {
@@ -226,12 +228,14 @@ class SyncManager {
                 summary,
                 persistentId: persistentId,
                 service: service,
+                exportStartDate: exportStartDate,
                 counts: &counts,
                 processedWorkoutIds: &processedWorkoutIds
             )
         }
         try await retryPendingWorkouts(
             for: service,
+            exportStartDate: exportStartDate,
             excluding: processedWorkoutIds,
             counts: &counts
         )
@@ -288,6 +292,7 @@ class SyncManager {
         _ summary: WorkoutChangeSummary,
         persistentId: PersistentIdentifier,
         service: any SyncService,
+        exportStartDate: Date,
         counts: inout SyncCounts,
         processedWorkoutIds: inout Set<UUID>
     ) async throws {
@@ -307,7 +312,13 @@ class SyncManager {
                 return
             }
             processedWorkoutIds.insert(workout.id)
-            try await processExistingWorkout(workout, summary: summary, service: service, counts: &counts)
+            try await processExistingWorkout(
+                workout,
+                summary: summary,
+                service: service,
+                exportStartDate: exportStartDate,
+                counts: &counts
+            )
         }
     }
 
@@ -340,6 +351,7 @@ class SyncManager {
         _ workout: RawWorkout,
         summary: WorkoutChangeSummary,
         service: any SyncService,
+        exportStartDate: Date,
         counts: inout SyncCounts
     ) async throws {
         guard workout.source.shouldSyncOutward else { return }
@@ -347,7 +359,10 @@ class SyncManager {
         let syncStatus = mapping.syncStatus
         // this used to be commented out for no apparent reason, there might have been one though...
         guard syncStatus != .conflict else { return }
-        
+        // Workouts already on the service keep receiving updates and deletes, but workouts that started before the
+        // export start date are not exported for the first time automatically (they can still be synced manually).
+        guard syncStatus == .synced || workout.startDate >= exportStartDate else { return }
+
         let action: SyncAction = switch syncStatus {
         case .synced:
             if workout.endDate == nil {
@@ -385,12 +400,14 @@ class SyncManager {
     /// Retries finished workouts with pending/failed mappings that had no history events in this window.
     private func retryPendingWorkouts(
         for service: any SyncService,
+        exportStartDate: Date,
         excluding processedIds: Set<UUID>,
         counts: inout SyncCounts
     ) async throws {
         let retriableWorkouts = try await database.fetchRetriableWorkouts(for: service.identifier)
         for workout in retriableWorkouts {
             guard !processedIds.contains(workout.id) else { continue }
+            guard workout.startDate >= exportStartDate else { continue }
 
             var mapping = Self.serviceMapping(of: workout, for: service)
             guard mapping.syncStatus == .pending || mapping.syncStatus == .failed else { continue }

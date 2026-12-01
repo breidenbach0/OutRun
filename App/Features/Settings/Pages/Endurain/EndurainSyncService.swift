@@ -18,6 +18,7 @@
 
 import Foundation
 import GPXKit
+import Network
 import OSLog
 import OutRunCore
 
@@ -31,6 +32,7 @@ enum EndurainAuthMethod: Int, Codable, CaseIterable, Identifiable, Sendable {
 enum EndurainSyncError: LocalizedError, Sendable {
     case notConfigured
     case invalidServerURL
+    case insecureServerURL
     case authenticationFailed
     case serverError(statusCode: Int, message: String?)
 
@@ -38,6 +40,7 @@ enum EndurainSyncError: LocalizedError, Sendable {
         switch self {
         case .notConfigured: String(localized: "endurain_error_not_configured")
         case .invalidServerURL: String(localized: "endurain_error_invalid_url")
+        case .insecureServerURL: String(localized: "endurain_error_insecure_url")
         case .authenticationFailed: String(localized: "endurain_error_auth_failed")
         case .serverError(let code, let message):
             if let message, !message.isEmpty {
@@ -118,6 +121,11 @@ final class EndurainSyncService: SyncService, @unchecked Sendable {
                 cachedOutwardSyncMode = decoded
             }
         }
+        // Keychain items survive deleting the app while the preferences above do not. Without a configured server the
+        // stored credentials are leftovers (e.g. from a previous installation) and must not be reused or pre-filled.
+        if stateLock.withLock({ serverURL.isEmpty }) {
+            EndurainKeychain.clearAll()
+        }
     }
 
     func deinitialize() async {
@@ -177,19 +185,23 @@ final class EndurainSyncService: SyncService, @unchecked Sendable {
     }
 
     func testConnection() async throws {
-        guard let apiRoot = currentAPIRoot() else {
-            throw EndurainSyncError.invalidServerURL
+        let raw = stateLock.withLock { serverURL }
+        let apiRoot: URL
+        switch Self.validateServerURL(raw) {
+        case .valid(let url): apiRoot = url
+        case .insecure: throw EndurainSyncError.insecureServerURL
+        case .invalid: throw EndurainSyncError.invalidServerURL
         }
         let endpoint = apiRoot.appendingPathComponent("users/me")
         var request = try await authorizedRequest(url: endpoint, method: "GET", apiRoot: apiRoot)
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await Self.session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw SyncError.networkError
         }
         if http.statusCode == 401 || http.statusCode == 403 {
             if authMethod == .password, let token = try? await loginAndStoreToken(apiRoot: apiRoot) {
                 request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-                let (_, retryResponse) = try await URLSession.shared.data(for: request)
+                let (_, retryResponse) = try await Self.session.data(for: request)
                 guard let retryHTTP = retryResponse as? HTTPURLResponse, (200..<300).contains(retryHTTP.statusCode) else {
                     throw EndurainSyncError.authenticationFailed
                 }
@@ -226,13 +238,13 @@ final class EndurainSyncService: SyncService, @unchecked Sendable {
         request.setValue(workout.id.uuidString, forHTTPHeaderField: "Idempotency-Key")
         request.httpBody = body
 
-        var (data, response) = try await URLSession.shared.data(for: request)
+        var (data, response) = try await Self.session.data(for: request)
         var http = response as? HTTPURLResponse
 
         if (http?.statusCode == 401 || http?.statusCode == 403), authMethod == .password {
             let freshToken = try await loginAndStoreToken(apiRoot: apiRoot)
             request.setValue("Bearer \(freshToken)", forHTTPHeaderField: "Authorization")
-            (data, response) = try await URLSession.shared.data(for: request)
+            (data, response) = try await Self.session.data(for: request)
             http = response as? HTTPURLResponse
         }
 
@@ -275,12 +287,38 @@ final class EndurainSyncService: SyncService, @unchecked Sendable {
         return Self.normalizedAPIRoot(from: raw)
     }
 
+    enum ServerURLValidation: Equatable {
+        case valid(URL)
+        /// A plain `http://` URL for a server that is not on the local network.
+        case insecure
+        case invalid
+    }
+
+    /// An ephemeral session (no cookies or response cache on disk) that refuses redirects which would send the credentials
+    /// in the request headers to another host or downgrade the connection from https to http.
+    private static let session = URLSession(
+        configuration: .ephemeral,
+        delegate: EndurainRedirectPolicy(),
+        delegateQueue: nil
+    )
+
     static func normalizedAPIRoot(from raw: String) -> URL? {
+        guard case .valid(let url) = validateServerURL(raw) else { return nil }
+        return url
+    }
+
+    /// Validates the server URL entered by the user. `https` is required, except for servers on the local network (private
+    /// and link-local IP addresses, `localhost`, `.local` and unqualified host names), which are commonly reached over plain
+    /// `http`. App Transport Security blocks plain `http` to other host names anyway.
+    static func validateServerURL(_ raw: String) -> ServerURLValidation {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, var components = URLComponents(string: trimmed),
               let scheme = components.scheme?.lowercased(), scheme == "http" || scheme == "https",
-              components.host?.isEmpty == false
-        else { return nil }
+              let host = components.host, !host.isEmpty
+        else { return .invalid }
+        if scheme == "http", !isLocalNetworkHost(host) {
+            return .insecure
+        }
         var path = components.path
         while path.hasSuffix("/") {
             path.removeLast()
@@ -291,7 +329,79 @@ final class EndurainSyncService: SyncService, @unchecked Sendable {
         components.path = path
         components.query = nil
         components.fragment = nil
-        return components.url
+        components.user = nil
+        components.password = nil
+        guard let url = components.url else { return .invalid }
+        return .valid(url)
+    }
+
+    /// Returns the stored link to an activity if it points to the configured Endurain server. Links are restored from
+    /// backups, which are untrusted input, so any other URL (another host or scheme such as `tel:` or `pacetrack:`) is
+    /// rejected instead of being opened.
+    func trustedActivityURL(from string: String?) -> URL? {
+        Self.trustedActivityURL(from: string, serverURL: stateLock.withLock { serverURL })
+    }
+
+    static func trustedActivityURL(from string: String?, serverURL: String) -> URL? {
+        guard let string, let url = URL(string: string),
+              let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+              let host = url.host?.lowercased(),
+              let serverRoot = normalizedAPIRoot(from: serverURL),
+              host == serverRoot.host?.lowercased(),
+              scheme == serverRoot.scheme?.lowercased()
+        else { return nil }
+        return url
+    }
+
+    /// Whether the host is only reachable on the local network (or a private overlay network such as Tailscale).
+    static func isLocalNetworkHost(_ rawHost: String) -> Bool {
+        let host = rawHost.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        if let ipv4 = IPv4Address(host) {
+            let bytes = [UInt8](ipv4.rawValue)
+            guard bytes.count == 4 else { return false }
+            switch (bytes[0], bytes[1]) {
+            case (10, _), (127, _): return true
+            case (172, 16...31): return true
+            case (192, 168): return true
+            case (169, 254): return true
+            case (100, 64...127): return true // carrier-grade NAT range, used by Tailscale
+            default: return false
+            }
+        }
+        if let ipv6 = IPv6Address(host) {
+            let bytes = [UInt8](ipv6.rawValue)
+            guard bytes.count == 16 else { return false }
+            return ipv6.isLoopback
+                || ipv6.isLinkLocal
+                || (bytes[0] & 0xFE) == 0xFC // unique local addresses fc00::/7
+        }
+        if host == "localhost" || host.hasSuffix(".localhost") || host.hasSuffix(".local") {
+            return true
+        }
+        // Unqualified host names (e.g. "nas") only resolve on the local network. Purely numeric "names" are excluded, as the
+        // resolver treats them as IPv4 addresses in decimal or hex notation (e.g. 134744072 or 0x08080808 is 8.8.8.8).
+        let looksNumeric = host.allSatisfy(\.isNumber) || host.hasPrefix("0x")
+        return !host.contains(".") && !host.contains(":") && !looksNumeric
+    }
+
+    /// Whether following a redirect keeps the request on the same server without downgrading from https to http.
+    static func isAllowedRedirect(from original: URL?, to target: URL?) -> Bool {
+        guard let original, let target,
+              let originalScheme = original.scheme?.lowercased(), let targetScheme = target.scheme?.lowercased(),
+              let originalHost = original.host?.lowercased(), originalHost == target.host?.lowercased()
+        else { return false }
+        switch (originalScheme, targetScheme) {
+        case ("https", "https"), ("http", "http"):
+            return effectivePort(of: original) == effectivePort(of: target)
+        case ("http", "https"):
+            return true
+        default:
+            return false
+        }
+    }
+
+    private static func effectivePort(of url: URL) -> Int? {
+        url.port ?? (url.scheme?.lowercased() == "https" ? 443 : 80)
     }
 
     private func serverBaseURL(from apiRoot: URL) -> URL {
@@ -344,7 +454,7 @@ final class EndurainSyncService: SyncService, @unchecked Sendable {
         ]
         request.httpBody = form.percentEncodedQuery?.data(using: .utf8)
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await Self.session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw SyncError.networkError }
         guard (200..<300).contains(http.statusCode),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -361,5 +471,21 @@ final class EndurainSyncService: SyncService, @unchecked Sendable {
 private extension Data {
     mutating func append(_ utf8: String.UTF8View) {
         append(contentsOf: utf8)
+    }
+}
+
+/// Only follows redirects that stay on the same server, so the API key or bearer token in the request headers is never
+/// forwarded to another host or sent over a downgraded http connection.
+private final class EndurainRedirectPolicy: NSObject, URLSessionTaskDelegate, Sendable {
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        let original = task.originalRequest?.url ?? response.url
+        completionHandler(EndurainSyncService.isAllowedRedirect(from: original, to: request.url) ? request : nil)
     }
 }

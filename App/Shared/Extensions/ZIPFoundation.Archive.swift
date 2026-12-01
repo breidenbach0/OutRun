@@ -19,11 +19,29 @@
 import Foundation
 import ZIPFoundation
 
+enum ArchiveExtractionError: Error {
+    /// The entry is (or inflates to) more than the allowed number of bytes.
+    case entryTooLarge
+}
+
 extension Archive {
-    
-    func extract(_ entry: Entry) throws -> Data {
-        var data = Data(capacity: Int(entry.uncompressedSize))
-        _ = try extract(entry, skipCRC32: true) { data.append($0) }
+
+    /// Extracts an entry into memory, verifying its checksum.
+    /// - parameter maximumSize: The maximum number of uncompressed bytes. Both the size declared in the archive and the
+    ///   actual number of inflated bytes are checked, as the declared size of an untrusted archive cannot be relied on.
+    /// - throws: `ArchiveExtractionError.entryTooLarge` if the entry exceeds `maximumSize`, or an `Archive.ArchiveError`
+    ///   if the entry is corrupted.
+    func extract(_ entry: Entry, maximumSize: UInt64) throws -> Data {
+        guard entry.uncompressedSize <= maximumSize, let capacity = Int(exactly: entry.uncompressedSize) else {
+            throw ArchiveExtractionError.entryTooLarge
+        }
+        var data = Data(capacity: capacity)
+        _ = try extract(entry, skipCRC32: false) { chunk in
+            guard UInt64(data.count) + UInt64(chunk.count) <= maximumSize else {
+                throw ArchiveExtractionError.entryTooLarge
+            }
+            data.append(chunk)
+        }
         return data
     }
 }

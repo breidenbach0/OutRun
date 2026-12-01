@@ -31,6 +31,8 @@ private struct BackupExportModifier: ViewModifier {
     @Binding private var process: BackupProcess?
     @Binding private var isPresented: Bool
     @State private var sharePayload: SharePayload?
+    /// Kept separately from `sharePayload`, because the sheet clears its item binding before `onDismiss` is called.
+    @State private var shareDirectoryURL: URL?
     private let workoutIds: Set<Workout.ID>?
     private let type: BackupType
 
@@ -59,8 +61,8 @@ private struct BackupExportModifier: ViewModifier {
 
     private func startTemporaryExportAndShare() {
         Task {
-            let exportDirectory = FileManager.default.temporaryDirectory
-                .appending(component: "PaceTrackExport-\(UUID().uuidString)", directoryHint: .isDirectory)
+            TemporaryBackupExports.removeAll()
+            let exportDirectory = TemporaryBackupExports.makeDirectoryURL()
             process = .export(progress: .zero)
             do {
                 try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)
@@ -85,6 +87,7 @@ private struct BackupExportModifier: ViewModifier {
                     process = .exportFailed(error: BackupServiceError.noDataToBackUp)
                     return
                 }
+                shareDirectoryURL = exportDirectory
                 sharePayload = SharePayload(directoryURL: exportDirectory, itemURLs: itemURLs)
             } catch {
                 try? FileManager.default.removeItem(at: exportDirectory)
@@ -94,9 +97,33 @@ private struct BackupExportModifier: ViewModifier {
     }
 
     private func cleanupShareDirectory() {
-        guard let payload = sharePayload else { return }
         sharePayload = nil
-        try? FileManager.default.removeItem(at: payload.directoryURL)
+        guard let directoryURL = shareDirectoryURL else { return }
+        shareDirectoryURL = nil
+        try? FileManager.default.removeItem(at: directoryURL)
+    }
+}
+
+/// Temporary directories holding exported backups while they are shared. They contain unencrypted copies of workouts.
+enum TemporaryBackupExports {
+
+    static let directoryPrefix = "PaceTrackExport-"
+
+    static func makeDirectoryURL() -> URL {
+        FileManager.default.temporaryDirectory
+            .appending(component: "\(directoryPrefix)\(UUID().uuidString)", directoryHint: .isDirectory)
+    }
+
+    /// Removes exports that were left behind, e.g. when the app was terminated while sharing.
+    static func removeAll() {
+        let fileManager = FileManager.default
+        guard let contents = try? fileManager.contentsOfDirectory(
+            at: fileManager.temporaryDirectory,
+            includingPropertiesForKeys: nil
+        ) else { return }
+        for url in contents where url.lastPathComponent.hasPrefix(directoryPrefix) {
+            try? fileManager.removeItem(at: url)
+        }
     }
 }
 

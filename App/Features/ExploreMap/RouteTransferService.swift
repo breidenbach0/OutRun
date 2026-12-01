@@ -42,9 +42,17 @@ enum RouteTransferService {
 
     private static let isoDateFormatStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
 
+    private static var temporaryExportDirectory: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("PaceTrackRouteExports", isDirectory: true)
+    }
+
+    /// Removes exported route files once they have been shared (or the share sheet was dismissed).
+    static func removeTemporaryExports() {
+        try? FileManager.default.removeItem(at: temporaryExportDirectory)
+    }
+
     static func exportFile(for item: NearbyRouteItem, format: BackupType) throws -> ExportedRouteFile {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("PaceTrackRouteExports", isDirectory: true)
+        let directory = temporaryExportDirectory
         if !FileManager.default.fileExists(atPath: directory.path) {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         }
@@ -133,7 +141,7 @@ enum RouteTransferService {
         }
         return GPXTrack(
             date: item.date,
-            title: item.title,
+            title: item.title.xmlEscaped,
             trackPoints: trackPoints,
             type: item.workoutType.gpxTypeIdentifier
         )

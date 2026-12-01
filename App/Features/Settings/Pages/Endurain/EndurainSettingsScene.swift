@@ -39,6 +39,11 @@ struct EndurainSettingsScene: View {
         core.syncService(EndurainSyncService.self)
     }
 
+    private var usesUnencryptedConnection: Bool {
+        guard case .valid(let url) = EndurainSyncService.validateServerURL(serverURL) else { return false }
+        return url.scheme?.lowercased() == "http"
+    }
+
     var body: some View {
         if let service = endurainService {
             Form {
@@ -66,7 +71,13 @@ struct EndurainSettingsScene: View {
                 } header: {
                     Text("endurain_server_section")
                 } footer: {
-                    Text("endurain_server_footer")
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("endurain_server_footer")
+                        if usesUnencryptedConnection {
+                            Label("endurain_http_warning", systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                        }
+                    }
                 }
 
                 Section {
@@ -94,10 +105,12 @@ struct EndurainSettingsScene: View {
                     Toggle(
                         "endurain_auto_sync",
                         isOn: Binding(
-                            get: { syncMode == .enabled },
+                            get: { syncMode != .disabled },
                             set: { enabled in
                                 saveConfiguration(to: service)
-                                let nextMode: SyncMode = enabled ? .enabled : .disabled
+                                // Only workouts recorded from now on are uploaded automatically; existing workouts are only
+                                // uploaded when the user explicitly uses "Sync Now".
+                                let nextMode: SyncMode = enabled ? .enabledFrom(date: .now) : .disabled
                                 syncMode = nextMode
                                 service.setOutwardSyncMode(nextMode)
                             }

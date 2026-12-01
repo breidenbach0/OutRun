@@ -242,21 +242,30 @@ class BackupService {
     
     private static nonisolated func decodeBackupFile(at url: URL) throws -> [RawWorkout] {
         guard let type = backupTypeForFile(at: url) else { throw BackupServiceError.unsupportedFile }
-        return try decodeBackup(Data(contentsOf: url), of: type)
+        let fileSize = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        guard UInt64(max(fileSize, 0)) <= type.maximumRestoreFileSize else { throw BackupServiceError.backupNotReadable }
+        return try decodeBackup(Data(contentsOf: url, options: .mappedIfSafe), of: type)
     }
     
-    private static nonisolated func decodeBackup(_ data: Data, of type: BackupType) throws -> [RawWorkout] {
+    static nonisolated func decodeBackup(_ data: Data, of type: BackupType) throws -> [RawWorkout] {
+        let workouts: [RawWorkout]
         switch type {
         case .model:
-            return [try decoder.decode(RawWorkout.self, from: data)]
+            workouts = [try decoder.decode(RawWorkout.self, from: data)]
         case .gpx:
             guard let xmlString = String(data: data, encoding: .utf8),
                   case .success(let track) = GPXFileParser(xmlString: xmlString).parse()
             else { throw BackupServiceError.backupNotReadable }
-            return [RawWorkout(from: track)]
+            workouts = [RawWorkout(from: track)]
         case .legacy:
-            return try LegacyBackupHelper.restore(from: data)
+            workouts = try LegacyBackupHelper.restore(from: data)
         }
+        // Workouts without an end date are treated as recordings in progress: they are hidden from every list and would be
+        // resumed as a live recording on the next launch. This happens for GPX files without timestamps (e.g. planned
+        // routes) or model backups taken mid-recording, so such workouts are never restored.
+        let finishedWorkouts = workouts.filter { $0.endDate != nil }
+        guard !finishedWorkouts.isEmpty || workouts.isEmpty else { throw BackupServiceError.backupNotReadable }
+        return finishedWorkouts
     }
     
     func restore(from url: URL) -> JobResult<RestoreBackupResult> {
@@ -300,7 +309,10 @@ class BackupService {
                         entries.count,
                         into: core,
                         reportingProgressTo: continuation,
-                        load: { (data: try archive.extract(entries[$0].entry), type: entries[$0].type) },
+                        load: {
+                            let (entry, type) = entries[$0]
+                            return (data: try archive.extract(entry, maximumSize: type.maximumRestoreFileSize), type: type)
+                        },
                         decode: { try BackupService.decodeBackup($0.data, of: $0.type) }
                     )
                 } else {

@@ -101,6 +101,8 @@ struct EndWorkoutIntent: AppIntent {
 
     static let title: LocalizedStringResource = "End Workout"
     static let description = IntentDescription("Ends and saves the active workout recording in PaceTrack.")
+    /// Ending cannot be undone (and discards workouts without distance), so it is not possible from a locked device.
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Dependency
     var coordinator: WorkoutActionCoordinator

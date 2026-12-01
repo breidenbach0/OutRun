@@ -3406,6 +3406,46 @@
         }
       }
     },
+    "endurain_error_insecure_url": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwende eine https://-Adresse. Unverschlüsseltes http:// ist nur für Server in deinem lokalen Netzwerk erlaubt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use an https:// address. Unencrypted http:// is only allowed for servers on your local network."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use an https:// address. Unencrypted http:// is only allowed for servers on your local network."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa una dirección https://. El http:// sin cifrar solo se permite para servidores de tu red local."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisez une adresse https://. Le http:// non chiffré n'est autorisé que pour les serveurs de votre réseau local."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gebruik een https://-adres. Onversleuteld http:// is alleen toegestaan voor servers in je lokale netwerk."
+          }
+        }
+      }
+    },
     "endurain_error_invalid_url": {
       "localizations": {
         "de": {
@@ -3482,6 +3522,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Endurain-server-URL en inloggegevens zijn niet ingesteld."
+          }
+        }
+      }
+    },
+    "endurain_http_warning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Server wird über unverschlüsseltes http:// erreicht. Jeder im selben Netzwerk kann deine Zugangsdaten und Workouts mitlesen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server is reached over unencrypted http://. Anyone on the same network can read your credentials and workouts."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server is reached over unencrypted http://. Anyone on the same network can read your credentials and workouts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este servidor se conecta mediante http:// sin cifrar. Cualquiera en la misma red puede leer tus credenciales y entrenos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce serveur est joint via http:// non chiffré. Toute personne sur le même réseau peut lire vos identifiants et vos séances."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze server wordt bereikt via onversleuteld http://. Iedereen op hetzelfde netwerk kan je inloggegevens en trainingen meelezen."
           }
         }
       }

@@ -44,6 +44,8 @@ struct ExploreMapScene: View {
     @State private var transferError: Error?
 
     @State private var allPersonalTracks: [PersonalTrack] = []
+    /// Incremented whenever `allPersonalTracks` is rebuilt, so the heatmap overlay is redrawn with the new tracks.
+    @State private var personalTracksVersion: Int = 0
     @State private var recordedRouteItems: [NearbyRouteItem] = []
 
     private var effectiveHeatmapSettings: HeatmapFilterSettings {
@@ -73,7 +75,9 @@ struct ExploreMapScene: View {
 
     private var filteredTracksSignature: Int {
         var hasher = Hasher()
-        hasher.combine(workoutsSignature)
+        // Derived from the tracks actually passed to the map (not from `workoutsSignature`): the workouts change one render
+        // before `rebuildWorkoutDerivedData()` updates the tracks, which used to leave the overlay drawn with stale tracks.
+        hasher.combine(personalTracksVersion)
         hasher.combine(heatmapSettings.personalWorkoutType?.rawValue)
         hasher.combine(heatmapSettings.personalTimeRange)
         return hasher.finalize()
@@ -183,9 +187,8 @@ struct ExploreMapScene: View {
             allowsMultipleSelection: true,
             onCompletion: handleRouteImport
         )
-        .sheet(item: $exportedRouteFile) { file in
+        .sheet(item: $exportedRouteFile, onDismiss: RouteTransferService.removeTemporaryExports) { file in
             ShareSheet(items: [file.url]) {
-                try? FileManager.default.removeItem(at: file.url)
                 exportedRouteFile = nil
             }
         }
@@ -351,6 +354,7 @@ struct ExploreMapScene: View {
         }
 
         allPersonalTracks = tracks
+        personalTracksVersion &+= 1
         recordedRouteItems = items
     }
 

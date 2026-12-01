@@ -561,6 +561,70 @@ struct SyncTests {
         #expect(upserted.isEmpty)
     }
 
+    private func makeWorkout(startedHoursAgo hours: Double, serviceMappings: [RawSyncServiceMapping] = []) -> RawWorkout {
+        let now = Date.now
+        return RawWorkout(
+            id: .init(),
+            type: .running,
+            distance: 1000,
+            startDate: now.addingTimeInterval(-hours * 3600),
+            endDate: now.addingTimeInterval(-hours * 3600 + 600),
+            energy: nil,
+            repetitions: nil,
+            isRace: false,
+            name: "original",
+            comment: nil,
+            creationDate: now,
+            lastEditDate: now,
+            source: .native,
+            serviceMappings: serviceMappings
+        )
+    }
+
+    @Test("Automatic sync with enabledFrom only exports workouts started after the start date")
+    func automaticSyncRespectsEnabledFromDate() async throws {
+        let database = try await Database(isStoredInMemoryOnly: true)
+        let oldWorkout = makeWorkout(startedHoursAgo: 48)
+        let newWorkout = makeWorkout(startedHoursAgo: 0.5)
+        try await database.insert(oldWorkout)
+        try await database.insert(newWorkout)
+
+        let mockSyncDelegate = await MockSyncDelegate(database: database)
+        let mockService = MockSyncService(mode: .enabledFrom(date: .now.addingTimeInterval(-3600)))
+        let syncManager = await SyncManager(database: database, syncDelegate: mockSyncDelegate, syncServices: [mockService])
+        try await syncManager.performSync()
+        // A second pass also exercises the retry path for pending workouts.
+        try await syncManager.performSync()
+
+        let upserted = await mockService.upsertedWorkouts
+        #expect(Set(upserted.keys) == [newWorkout.id])
+    }
+
+    @Test("Automatic sync with enabledFrom keeps updating workouts already on the service")
+    func automaticSyncWithEnabledFromUpdatesSyncedWorkouts() async throws {
+        let database = try await Database(isStoredInMemoryOnly: true)
+        let workout = makeWorkout(
+            startedHoursAgo: 48,
+            serviceMappings: [.init(serviceIdentifier: "mock", syncStatus: .synced)]
+        )
+        try await database.insert(workout)
+
+        let mockSyncDelegate = await MockSyncDelegate(database: database)
+        let mockService = MockSyncService(mode: .enabledFrom(date: .now.addingTimeInterval(-3600)), relevantAttributes: [\.name])
+        let syncManager = await SyncManager(database: database, syncDelegate: mockSyncDelegate, syncServices: [mockService])
+        try await syncManager.performSync()
+        #expect(await mockService.upsertedWorkouts.isEmpty)
+
+        var modifiedWorkout = try #require(try await database.fetchWorkouts().first)
+        modifiedWorkout.name = "updated"
+        modifiedWorkout.lastEditDate = workout.lastEditDate.addingTimeInterval(1)
+        _ = try await database.upsert(modifiedWorkout)
+        try await syncManager.performSync()
+
+        let upserted = await mockService.upsertedWorkouts
+        #expect(upserted[workout.id]?.name == "updated")
+    }
+
     // MARK: - Simultaneous Sync
 
     @Test("Sync waits for ongoing sync")
